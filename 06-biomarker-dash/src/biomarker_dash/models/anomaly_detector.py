@@ -160,6 +160,7 @@ class AnomalyDetector:
         value = reading.value
         is_anomaly = value < low or value > high
         severity = AlertSeverity.INFO
+        deviation_pct = 0.0
 
         if is_anomaly:
             range_width = high - low
@@ -175,7 +176,7 @@ class AnomalyDetector:
                 severity = AlertSeverity.CRITICAL
             elif deviation_pct > 0.3:
                 severity = AlertSeverity.HIGH
-            elif deviation_pct > 0.15:
+            elif deviation_pct > 0.2:
                 severity = AlertSeverity.MEDIUM
             else:
                 severity = AlertSeverity.LOW
@@ -201,15 +202,31 @@ class AnomalyDetector:
             biomarker_type=reading.biomarker_type,
             value=value,
             is_anomaly=is_anomaly,
-            anomaly_score=min(1.0, abs(value - (low + high) / 2) / ((high - low) / 2))
-            if (high - low) > 0
-            else 0.0,
+            anomaly_score=self._range_anomaly_score(value, low, high, deviation_pct, is_anomaly),
             severity=severity,
             detection_method="range_based",
             explanation=explanation,
             timestamp=reading.timestamp,
             normal_range=(low, high),
         )
+
+    @staticmethod
+    def _range_anomaly_score(
+        value: float, low: float, high: float, deviation_pct: float, is_anomaly: bool
+    ) -> float:
+        """Map a reading to a bounded, monotonic [0, 1] anomaly score.
+
+        Out-of-range readings use a smooth saturating curve of how far past the
+        boundary they sit, so more extreme values always score higher without
+        clamping to 1.0. In-range readings score by their distance from the
+        midpoint, kept well below the out-of-range band.
+        """
+        if is_anomaly:
+            return float(1.0 - np.exp(-1.5 * deviation_pct))
+        half_width = (high - low) / 2
+        if half_width <= 0:
+            return 0.0
+        return float(min(0.4, abs(value - (low + high) / 2) / half_width * 0.4))
 
     def _get_normal_range(
         self,

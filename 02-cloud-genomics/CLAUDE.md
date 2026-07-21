@@ -8,7 +8,8 @@
 ## Key Architecture
 - FastAPI service in `src/cloud_genomics/api/`, variant classifier in `models/`
 - Pipeline layer handles VCF processing and Step Functions orchestration
-- HIPAA-compliant: encryption module in `security/`, CloudFormation infra
+- HIPAA-aligned design: encryption module in `security/` (KMS envelope + local
+  KEK-wrapped fallback; not wired into the demo API), CloudFormation infra
 
 ## Conventions
 - Type hints on all public functions

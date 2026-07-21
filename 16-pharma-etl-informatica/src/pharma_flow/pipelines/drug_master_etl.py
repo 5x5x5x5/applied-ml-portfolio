@@ -11,10 +11,11 @@ Pipeline flow:
   3. Expression: Standardize drug names (uppercase, trim), validate NDC format,
      compute hash for SCD comparison
   4. Lookup: Check existing drug dimension for SCD Type 2
-  5. Router: Route to INSERT (new drugs), UPDATE (changed drugs), NOCHANGE
-  6. SequenceGenerator: Assign surrogate keys to new records
-  7. UpdateStrategy: Set row disposition (DD_INSERT / DD_UPDATE)
-  8. Target: Write to drug dimension table (SCD Type 2)
+  5. Router: Split into NEW (new drugs), CHANGED (changed drugs), NOCHANGE
+  6. SCDType2Merge: Emit a new current version (DD_INSERT, current_flag='Y') for
+     every new and changed key, plus an expire row (DD_UPDATE, current_flag='N')
+     for the prior version of every changed key
+  7. Target: Write to drug dimension table (SCD Type 2)
 
 Fuzzy matching for deduplication uses Levenshtein distance on drug names.
 """
@@ -44,11 +45,9 @@ from pharma_flow.framework.transformations import (
     LookupMode,
     Rank,
     Router,
-    RowDisposition,
-    SequenceGenerator,
+    SCDType2Merge,
     Sorter,
     SourceQualifier,
-    UpdateStrategy,
     compute_row_hash,
 )
 
@@ -321,44 +320,21 @@ def build_drug_master_mapping(
     )
     # Remaining rows go to DEFAULT (no change)
 
-    # 8. Sequence Generator: Assign keys to new records
-    seq = SequenceGenerator(
-        name="SEQ_DRUG_KEY",
-        output_column="drug_key_new",
+    # 8. SCD Type-2 merge: consume the Router's NEW and CHANGED groups and emit
+    #    new current versions (DD_INSERT, current_flag='Y') plus expire rows for
+    #    the prior version of every changed key (DD_UPDATE, current_flag='N').
+    #    This replaces the old SequenceGenerator/UpdateStrategy/Expression tail,
+    #    which only ever forwarded the Router's first group (new records) and so
+    #    silently dropped every changed record -- making the "SCD2" load
+    #    insert-only.
+    scd2 = SCDType2Merge(
+        name="SCD2_DRUG_MERGE",
+        surrogate_key="drug_key",
+        existing_key_column="drug_key",
+        hash_column="record_hash",
+        existing_hash_column="record_hash_lkp",
         start_value=1000,
-        increment=1,
-    )
-
-    # 9. Update Strategy
-    upd = UpdateStrategy(
-        name="UPD_DRUG_STRATEGY",
-        strategy_func=lambda df: df.apply(
-            lambda row: (
-                RowDisposition.DD_INSERT
-                if row.get("drug_key", -1) == -1
-                else RowDisposition.DD_UPDATE
-            ),
-            axis=1,
-        ),
-    )
-
-    # 10. Expression: Add SCD metadata columns
-    exp_scd = Expression(name="EXP_SCD_METADATA")
-    exp_scd.add_expression(
-        "effective_start_date",
-        lambda df: pd.Timestamp.now().strftime("%Y-%m-%d"),
-    )
-    exp_scd.add_expression(
-        "effective_end_date",
-        lambda df: "9999-12-31",
-    )
-    exp_scd.add_expression(
-        "current_flag",
-        lambda df: "Y",
-    )
-    exp_scd.add_expression(
-        "update_timestamp",
-        lambda df: pd.Timestamp.now().isoformat(),
+        process_date_param="$$PROCESS_DATE",
     )
 
     # Wire up transformation pipeline
@@ -369,9 +345,7 @@ def build_drug_master_mapping(
     mapping.add_transformation(rnk)
     mapping.add_transformation(lkp)
     mapping.add_transformation(rtr)
-    mapping.add_transformation(seq)
-    mapping.add_transformation(upd)
-    mapping.add_transformation(exp_scd)
+    mapping.add_transformation(scd2)
 
     return mapping
 

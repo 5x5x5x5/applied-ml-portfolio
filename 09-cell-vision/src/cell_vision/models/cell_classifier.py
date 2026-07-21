@@ -260,6 +260,11 @@ class CellClassifier:
         self.criterion = nn.CrossEntropyLoss()
         self._gradcam: GradCAM | None = None
 
+        # True only once real trained weights are loaded from a checkpoint.
+        # Until then the model holds randomly initialized weights and any
+        # predictions are meaningless.
+        self.checkpoint_loaded: bool = False
+
         logger.info(
             "Initialized %s on %s with %d classes",
             model_type,
@@ -472,6 +477,7 @@ class CellClassifier:
         """
         checkpoint = torch.load(path, map_location=self.device, weights_only=False)
         self.model.load_state_dict(checkpoint["model_state_dict"])
+        self.checkpoint_loaded = True
         logger.info("Model loaded from %s", path)
 
     def get_model_info(self) -> dict[str, Any]:

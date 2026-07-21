@@ -562,17 +562,17 @@ const PROJECTS = [
     accent: "teal",
     badge: "PHARMA",
     area: "Biostatistics",
-    subtitle: "Trial Analytics & Biomarker Discovery",
+    subtitle: "Trial Analytics & Biostatistics",
     icon: `<path d="M3 3v18h18"/><rect x="6" y="11" width="3" height="7"/><rect x="11" y="7" width="3" height="11"/><rect x="16" y="13" width="3" height="5"/>`,
     abstract: `A notebook-driven exploratory analysis of a synthetic <strong>Phase III</strong> anti-inflammatory trial (RX-7281 vs placebo), demonstrating the biostatistics workflow behind a trial readout.`,
     highlights: [
       `<strong>Inflammatory biomarker panel</strong> — CRP (mg/L), IL-6 (pg/mL), TNF-α (pg/mL), and ESR (mm/hr) with correct units throughout.`,
       `<strong>Hypothesis testing</strong> — chi-squared, Mann–Whitney U, response-rate comparison, and a baseline-balance "Table 1".`,
-      `<strong>Biomarker discovery</strong> — scikit-learn predictors with SHAP attribution and survival curves via lifelines.`,
+      `<strong>Subgroup analysis</strong> — odds-ratio subgroup comparisons and a baseline-balance table over the biomarker panel, rendered as a forest plot.`,
       `<strong>Reproducible data</strong> — a seeded synthetic generator (1,200 patients) keeps the whole narrative deterministic.`,
     ],
-    arch: `synthetic generator → EDA → statistical testing\n                    → biomarker discovery (SHAP · survival)`,
-    tags: ["Jupyter", "Biostatistics", "SciPy", "SHAP", "lifelines", "seaborn"],
+    arch: `synthetic generator → EDA → statistical testing\n                    → subgroup analysis`,
+    tags: ["Jupyter", "Biostatistics", "SciPy", "pandas", "seaborn"],
     notebooks: [
       {
         file: "notebooks/01_data_generation.html",
@@ -581,10 +581,10 @@ const PROJECTS = [
         live: true,
       },
       {
-        file: "notebooks/02_exploratory_analysis.html",
+        file: null,
         name: "02 · Exploratory Analysis",
         desc: "Demographics, biomarker distributions, correlations",
-        live: true,
+        live: false,
       },
       {
         file: null,
@@ -595,7 +595,7 @@ const PROJECTS = [
       {
         file: null,
         name: "04 · Biomarker Discovery",
-        desc: "Predictive biomarkers with SHAP + survival",
+        desc: "Subgroup/biomarker exploration (SHAP + survival planned)",
         live: false,
       },
     ],

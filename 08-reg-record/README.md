@@ -23,8 +23,14 @@ RegRecord demonstrates enterprise database application design including:
   and error handling.
 - **UNIX Environment**: Shell scripts for compliance monitoring, audit trail
   archival, and encrypted database backups with remote copy.
-- **REST API**: FastAPI application with CRUD endpoints, role-based access
-  control, document upload with checksum verification, and audit trail queries.
+- **REST API**: FastAPI application with CRUD endpoints, bearer-token
+  authentication with role-based access control, document upload with checksum
+  verification, and audit trail queries. Each request must present a bearer
+  token (`Authorization: Bearer <token>`); the token is mapped to a role via the
+  `REGRECORD_API_TOKENS` configuration (demo defaults are provided for local
+  use). A missing/invalid token returns 401; an authenticated caller whose role
+  lacks the required permission returns 403. Roles are derived from the
+  authenticated token, never from a client-supplied header.
 
 ## Project Structure
 

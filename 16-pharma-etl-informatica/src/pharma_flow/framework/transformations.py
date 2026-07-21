@@ -562,6 +562,95 @@ class UpdateStrategy(Transformation):
         return result
 
 
+@dataclass
+class SCDType2Merge(Transformation):
+    """Slowly Changing Dimension (Type 2) merge.
+
+    Consumes the NEW and CHANGED groups produced by an upstream Router (which the
+    Session stores in ``context['RTR_<group>']``) and emits the full set of target
+    rows for a Type-2 dimension:
+
+      * a new *current* version (``_disposition = DD_INSERT``, ``current_flag='Y'``)
+        for every new and every changed natural key, with a freshly assigned
+        surrogate key and an open effective window;
+      * an *expire* row (``_disposition = DD_UPDATE``, ``current_flag='N'``) for the
+        prior version of every changed key, closing its effective window at the
+        process date.
+
+    This replaces a plain Router->SequenceGenerator->UpdateStrategy tail, which
+    only ever forwarded the first Router group (new records) downstream and thus
+    silently dropped every changed record -- turning the "SCD2" pipeline into an
+    insert-only load.
+    """
+
+    name: str = "SCD2"
+    surrogate_key: str = "drug_key"
+    existing_key_column: str = "drug_key"  # -1 sentinel => new natural key
+    hash_column: str = "record_hash"
+    existing_hash_column: str = "record_hash_lkp"
+    start_value: int = 1000
+    process_date_param: str = "$$PROCESS_DATE"
+    new_group_key: str = "RTR_GRP_NEW"
+    changed_group_key: str = "RTR_GRP_CHANGED"
+    disposition_column: str = "_disposition"
+
+    def _resolve_groups(
+        self, df: pd.DataFrame, context: dict[str, Any]
+    ) -> tuple[pd.DataFrame, pd.DataFrame]:
+        new_rows = context.get(self.new_group_key)
+        changed_rows = context.get(self.changed_group_key)
+        if new_rows is None or changed_rows is None:
+            # Fallback: derive the split from the sentinel key + hash mismatch.
+            is_new = df[self.existing_key_column] == -1
+            existing_hash = df.get(self.existing_hash_column, "")
+            is_changed = (~is_new) & (df[self.hash_column] != existing_hash)
+            new_rows = df[is_new].copy()
+            changed_rows = df[is_changed].copy()
+        return new_rows.reset_index(drop=True), changed_rows.reset_index(drop=True)
+
+    def execute(self, df: pd.DataFrame, context: dict[str, Any] | None = None) -> pd.DataFrame:
+        context = context or {}
+        params = context.get("params") or {}
+        process_date = (
+            params.get(self.process_date_param)
+            or context.get(self.process_date_param)
+            or pd.Timestamp.now().strftime("%Y-%m-%d")
+        )
+        now_iso = pd.Timestamp.now().isoformat()
+
+        new_rows, changed_rows = self._resolve_groups(df, context)
+
+        # New current versions for both brand-new and changed natural keys.
+        inserts = pd.concat([new_rows, changed_rows], ignore_index=True)
+        if not inserts.empty:
+            inserts[self.surrogate_key] = range(
+                self.start_value, self.start_value + len(inserts)
+            )
+            inserts["effective_start_date"] = process_date
+            inserts["effective_end_date"] = "9999-12-31"
+            inserts["current_flag"] = "Y"
+            inserts["update_timestamp"] = now_iso
+            inserts[self.disposition_column] = RowDisposition.DD_INSERT
+
+        # Expire the prior version of every changed key (retain its surrogate key).
+        expires = changed_rows.copy()
+        if not expires.empty:
+            expires["effective_end_date"] = process_date
+            expires["current_flag"] = "N"
+            expires["update_timestamp"] = now_iso
+            expires[self.disposition_column] = RowDisposition.DD_UPDATE
+
+        out = pd.concat([inserts, expires], ignore_index=True)
+        self._log(
+            "scd2_merge",
+            new=len(new_rows),
+            changed=len(changed_rows),
+            inserts=len(inserts),
+            expires=len(expires),
+        )
+        return out
+
+
 # ---------------------------------------------------------------------------
 # SequenceGenerator
 # ---------------------------------------------------------------------------

@@ -62,12 +62,22 @@ class Prediction(BaseModel):
     confidence: float = Field(ge=0.0, le=1.0, description="Prediction confidence")
 
 
+UNTRAINED_WARNING = "predictions from an untrained model - not for real use"
+
+
 class ClassificationResult(BaseModel):
     """Result for a single image classification."""
 
     filename: str
     predictions: list[Prediction]
     inference_time_ms: float = Field(description="Inference time in milliseconds")
+    model_trained: bool = Field(
+        description="False when weights are randomly initialized (no checkpoint loaded)"
+    )
+    warning: str | None = Field(
+        default=None,
+        description="Populated when predictions come from an untrained model",
+    )
 
 
 class BatchClassificationResult(BaseModel):
@@ -76,6 +86,13 @@ class BatchClassificationResult(BaseModel):
     results: list[ClassificationResult]
     total_images: int
     total_time_ms: float
+    model_trained: bool = Field(
+        description="False when weights are randomly initialized (no checkpoint loaded)"
+    )
+    warning: str | None = Field(
+        default=None,
+        description="Populated when predictions come from an untrained model",
+    )
 
 
 class ModelInfo(BaseModel):
@@ -106,7 +123,10 @@ def get_classifier() -> CellClassifier:
             logger.info("Loaded model weights from %s", MODEL_PATH)
         else:
             logger.warning(
-                "No saved model found at %s; using randomly initialized weights",
+                "=" * 70
+                + "\nNO TRAINED CHECKPOINT at %s: serving randomly initialized "
+                "weights.\nAll predictions are MEANINGLESS and must not be used for "
+                "real classification.\n" + "=" * 70,
                 MODEL_PATH,
             )
 
@@ -175,6 +195,7 @@ async def classify_image(
     predictions = classifier.predict(tensor, top_k=top_k)
     elapsed_ms = (time.perf_counter() - start) * 1000
 
+    trained = classifier.checkpoint_loaded
     return ClassificationResult(
         filename=file.filename or "unknown",
         predictions=[
@@ -186,6 +207,8 @@ async def classify_image(
             for p in predictions
         ],
         inference_time_ms=round(elapsed_ms, 2),
+        model_trained=trained,
+        warning=None if trained else UNTRAINED_WARNING,
     )
 
 
@@ -203,6 +226,7 @@ async def batch_classify(
         raise HTTPException(status_code=400, detail="No files provided")
 
     classifier = get_classifier()
+    trained = classifier.checkpoint_loaded
     results: list[ClassificationResult] = []
     total_start = time.perf_counter()
 
@@ -226,6 +250,8 @@ async def batch_classify(
                     for p in predictions
                 ],
                 inference_time_ms=round(elapsed_ms, 2),
+                model_trained=trained,
+                warning=None if trained else UNTRAINED_WARNING,
             )
         )
 
@@ -235,6 +261,8 @@ async def batch_classify(
         results=results,
         total_images=len(results),
         total_time_ms=round(total_ms, 2),
+        model_trained=trained,
+        warning=None if trained else UNTRAINED_WARNING,
     )
 
 

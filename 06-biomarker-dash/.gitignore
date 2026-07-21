@@ -15,7 +15,9 @@ venv/
 htmlcov/
 coverage.xml
 .coverage
-data/
+# Ignore a project-root dataset directory only -- NOT the src/biomarker_dash/data
+# package, which was previously swallowed by a bare ``data/`` rule.
+/data/
 *.log
 *.db
 .DS_Store

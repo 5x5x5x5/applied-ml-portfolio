@@ -23,9 +23,27 @@ from typing import Any
 import boto3
 from botocore.exceptions import ClientError
 from cryptography.fernet import Fernet
+from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 logger = logging.getLogger(__name__)
+
+# Environment variable holding the out-of-band master key (KEK) used by the
+# local encryption fallback. It must be supplied separately from the ciphertext
+# envelope -- the envelope alone must never be sufficient to decrypt the data.
+LOCAL_MASTER_KEY_ENV = "LOCAL_MASTER_KEY"
+
+# PBKDF2 iteration count for deriving the local KEK from the master passphrase.
+_LOCAL_KDF_ITERATIONS = 200_000
+
+
+class LocalMasterKeyError(RuntimeError):
+    """Raised when the local encryption master key is missing or unusable.
+
+    The local (non-KMS) fallback deliberately refuses to operate without an
+    out-of-band master key, rather than silently providing no confidentiality.
+    """
 
 
 class DataClassification(str, Enum):
@@ -708,17 +726,64 @@ class GenomicDataEncryption:
             resource_id=resource_id,
         )
 
+    @staticmethod
+    def _load_local_master_key() -> bytes:
+        """Load the out-of-band master key (KEK material) for the local fallback.
+
+        The master key is sourced from the ``LOCAL_MASTER_KEY`` environment
+        variable. It is intentionally NOT stored in, or derivable from, the
+        ciphertext envelope, so that possession of the envelope alone is
+        insufficient to recover the data.
+
+        Raises:
+            LocalMasterKeyError: If the master key is not configured.
+        """
+        master = os.getenv(LOCAL_MASTER_KEY_ENV)
+        if not master:
+            raise LocalMasterKeyError(
+                f"Local encryption fallback requires the {LOCAL_MASTER_KEY_ENV} "
+                "environment variable to be set to an out-of-band master key. "
+                "Refusing to encrypt/decrypt without it (no fake security)."
+            )
+        return master.encode("utf-8")
+
+    @staticmethod
+    def _derive_local_kek(master: bytes, salt: bytes) -> bytes:
+        """Derive a 256-bit key-encryption-key from the master key via PBKDF2."""
+        kdf = PBKDF2HMAC(
+            algorithm=hashes.SHA256(),
+            length=32,
+            salt=salt,
+            iterations=_LOCAL_KDF_ITERATIONS,
+        )
+        return kdf.derive(master)
+
     def _local_encrypt(
         self,
         plaintext: bytes,
         resource_id: str,
         principal: str,
     ) -> dict[str, str]:
-        """Local AES-GCM encryption fallback (when KMS unavailable)."""
-        key = os.urandom(32)
+        """Local AES-GCM encryption fallback (when KMS unavailable).
+
+        The random per-message data-encryption key (DEK) is wrapped with a
+        key-encryption-key (KEK) derived via PBKDF2 from a master key held
+        out-of-band (the ``LOCAL_MASTER_KEY`` env var). Only the *wrapped* DEK
+        is stored in the envelope; the raw DEK never leaves this function, so
+        the envelope alone cannot be decrypted.
+        """
+        master = self._load_local_master_key()
+
+        # Data-encryption key: encrypts the payload, never stored in the clear.
+        dek = os.urandom(32)
         nonce = os.urandom(12)
-        aesgcm = AESGCM(key)
-        ciphertext = aesgcm.encrypt(nonce, plaintext, None)
+        ciphertext = AESGCM(dek).encrypt(nonce, plaintext, None)
+
+        # Wrap the DEK under a KEK derived from the out-of-band master key.
+        kek_salt = os.urandom(16)
+        kek_nonce = os.urandom(12)
+        kek = self._derive_local_kek(master, kek_salt)
+        wrapped_key = AESGCM(kek).encrypt(kek_nonce, dek, None)
 
         self._audit.log_event(
             action=AccessAction.ENCRYPT,
@@ -733,10 +798,14 @@ class GenomicDataEncryption:
         )
 
         return {
-            "encrypted_key": base64.b64encode(key).decode("utf-8"),
+            # Wrapped DEK: undecryptable without the out-of-band master key.
+            "wrapped_key": base64.b64encode(wrapped_key).decode("utf-8"),
+            "kek_salt": base64.b64encode(kek_salt).decode("utf-8"),
+            "kek_nonce": base64.b64encode(kek_nonce).decode("utf-8"),
             "ciphertext": base64.b64encode(ciphertext).decode("utf-8"),
             "nonce": base64.b64encode(nonce).decode("utf-8"),
             "algorithm": "AES-256-GCM",
+            "key_wrapping": "PBKDF2-HMAC-SHA256+AES-256-GCM",
             "method": "local",
         }
 
@@ -745,13 +814,22 @@ class GenomicDataEncryption:
         envelope: dict[str, str],
         principal: str,
     ) -> bytes:
-        """Local AES-GCM decryption fallback."""
-        key = base64.b64decode(envelope["encrypted_key"])
+        """Local AES-GCM decryption fallback.
+
+        Unwraps the DEK using the KEK derived from the out-of-band master key,
+        then decrypts the payload. Fails (InvalidTag) if the master key is wrong.
+        """
+        master = self._load_local_master_key()
+
+        kek_salt = base64.b64decode(envelope["kek_salt"])
+        kek_nonce = base64.b64decode(envelope["kek_nonce"])
+        wrapped_key = base64.b64decode(envelope["wrapped_key"])
+        kek = self._derive_local_kek(master, kek_salt)
+        dek = AESGCM(kek).decrypt(kek_nonce, wrapped_key, None)
+
         ciphertext = base64.b64decode(envelope["ciphertext"])
         nonce = base64.b64decode(envelope["nonce"])
-
-        aesgcm = AESGCM(key)
-        plaintext = aesgcm.decrypt(nonce, ciphertext, None)
+        plaintext = AESGCM(dek).decrypt(nonce, ciphertext, None)
 
         self._audit.log_event(
             action=AccessAction.DECRYPT,

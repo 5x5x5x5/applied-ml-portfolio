@@ -10,6 +10,9 @@ Exposes the MoleculeGen pipeline as REST endpoints for:
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import AsyncIterator
 
 import torch
 from fastapi import FastAPI, HTTPException, Query
@@ -34,6 +37,15 @@ from molecule_gen.models.mol_vae import MolecularVAE, VAEConfig
 
 logger = logging.getLogger(__name__)
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Initialize the generator on startup so any untrained-weight warning
+    is emitted loudly at boot rather than on the first request."""
+    _get_generator()
+    yield
+
+
 app = FastAPI(
     title="MoleculeGen API",
     description=(
@@ -42,6 +54,7 @@ app = FastAPI(
         "property-conditioned latent space sampling."
     ),
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 
@@ -131,6 +144,12 @@ class MoleculeResponse(BaseModel):
         )
 
 
+UNTRAINED_WARNING = (
+    "generator is running an untrained VAE (no checkpoint loaded); output is "
+    "essentially random and not usable - expect near-zero valid molecules"
+)
+
+
 class GenerateResponse(BaseModel):
     """Response schema for molecule generation."""
 
@@ -138,6 +157,14 @@ class GenerateResponse(BaseModel):
     num_generated: int
     num_valid: int
     validity_rate: float
+    generator_trained: bool = Field(
+        default=False,
+        description="False when the VAE holds random weights (no checkpoint loaded)",
+    )
+    warning: str | None = Field(
+        default=None,
+        description="Populated when molecules come from an untrained generator",
+    )
 
 
 class PropertyResponse(BaseModel):
@@ -168,18 +195,20 @@ class PropertyResponse(BaseModel):
 # ---- Global model state (loaded on startup) ----
 
 _generator: MoleculeGenerator | None = None
+_generator_trained: bool = False
+MODEL_PATH = Path("models/mol_vae_best.pt")
 
 
 def _get_generator() -> MoleculeGenerator:
     """Get or lazily initialize the molecule generator.
 
-    In production, the model would be loaded from a checkpoint. Here we
-    initialize with random weights as a demonstration scaffold.
+    Loads trained VAE weights from MODEL_PATH when present; otherwise falls
+    back to random weights and flags the generator as untrained so callers
+    are not misled by the output.
     """
-    global _generator
+    global _generator, _generator_trained
 
     if _generator is None:
-        logger.info("Initializing MoleculeGen model (untrained demo weights)")
         config = VAEConfig(
             vocab_size=SMILESVocabulary().size,
             latent_dim=128,
@@ -187,8 +216,25 @@ def _get_generator() -> MoleculeGenerator:
         )
         model = MolecularVAE(config)
         vocab = SMILESVocabulary()
-
         device = "cuda" if torch.cuda.is_available() else "cpu"
+
+        if MODEL_PATH.exists():
+            checkpoint = torch.load(MODEL_PATH, map_location=device, weights_only=False)
+            state_dict = checkpoint.get("model_state_dict", checkpoint)
+            model.load_state_dict(state_dict)
+            _generator_trained = True
+            logger.info("Loaded trained VAE weights from %s", MODEL_PATH)
+        else:
+            _generator_trained = False
+            logger.warning(
+                "%s\nNO TRAINED CHECKPOINT at %s: serving an untrained VAE with "
+                "random weights.\nGenerated molecules are essentially random "
+                "(~0%% valid) and must not be used.\n%s",
+                "=" * 70,
+                MODEL_PATH,
+                "=" * 70,
+            )
+
         _generator = MoleculeGenerator(model=model, vocab=vocab, device=device)
 
     return _generator
@@ -231,6 +277,8 @@ async def generate_molecules(request: GenerateRequest) -> GenerateResponse:
         num_generated=len(mol_responses),
         num_valid=num_valid,
         validity_rate=num_valid / max(len(mol_responses), 1),
+        generator_trained=_generator_trained,
+        warning=None if _generator_trained else UNTRAINED_WARNING,
     )
 
 
@@ -268,6 +316,8 @@ async def optimize_molecule(request: OptimizeRequest) -> GenerateResponse:
         num_generated=len(mol_responses),
         num_valid=num_valid,
         validity_rate=num_valid / max(len(mol_responses), 1),
+        generator_trained=_generator_trained,
+        warning=None if _generator_trained else UNTRAINED_WARNING,
     )
 
 

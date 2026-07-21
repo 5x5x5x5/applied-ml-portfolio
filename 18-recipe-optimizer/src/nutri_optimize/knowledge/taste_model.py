@@ -630,6 +630,107 @@ class TasteModel:
             3,
         )
 
+    def recipe_taste_score_weighted(
+        self,
+        ingredient_names: list[str],
+        grams: list[float],
+    ) -> float:
+        """Score recipe taste harmony weighted by ingredient quantity (0.0 to 1.0).
+
+        This is the quantity-aware counterpart of :meth:`recipe_taste_score`.
+        It uses the same three components -- pairwise compatibility, flavor
+        balance across taste dimensions, and texture variety -- but each
+        ingredient contributes in proportion to its mass fraction in the
+        recipe rather than counting equally:
+
+        - Pairwise compatibility is weighted by the product of the two
+          ingredients' mass fractions, so clashes between the dominant
+          ingredients matter more than clashes between trace amounts.
+        - Flavor balance is computed from a mass-weighted average flavor
+          profile, so increasing the amount of a strongly-flavored
+          ingredient shifts (and can unbalance) the profile.
+        - Texture variety only counts ingredients present in meaningful
+          amounts, so a pinch of something no longer inflates variety.
+
+        Because every component depends on ``grams``, the returned score is a
+        genuine function of the quantity vector -- unlike
+        :meth:`recipe_taste_score`, which is invariant to quantities. This
+        lets the optimizer actually trade nutrition against taste.
+        """
+        if len(ingredient_names) != len(grams):
+            raise ValueError("ingredient_names and grams must be the same length")
+        if len(ingredient_names) < 2:
+            return 0.7  # Single ingredient is neutral
+
+        total = sum(g for g in grams if g > 0)
+        if total <= 0:
+            # No usable quantities -- fall back to the unweighted score
+            return self.recipe_taste_score(ingredient_names)
+
+        weights = [max(0.0, g) / total for g in grams]
+
+        # Mass-weighted pairwise compatibility
+        weighted_pair_sum = 0.0
+        weight_norm = 0.0
+        for i, name_a in enumerate(ingredient_names):
+            for j in range(i + 1, len(ingredient_names)):
+                w = weights[i] * weights[j]
+                if w <= 0:
+                    continue
+                weighted_pair_sum += w * self.pairing_score(name_a, ingredient_names[j])
+                weight_norm += w
+        avg_pairing = weighted_pair_sum / weight_norm if weight_norm > 0 else 0.5
+
+        # Mass-weighted flavor balance
+        valid = [
+            (w, p)
+            for w, p in ((weights[k], self.get_profile(n)) for k, n in enumerate(ingredient_names))
+            if p is not None
+        ]
+        if not valid:
+            return round(avg_pairing, 3)
+
+        valid_weight = sum(w for w, _ in valid)
+        if valid_weight <= 0:
+            return round(avg_pairing, 3)
+
+        avg_flavor = FlavorProfile(
+            sweet=sum(w * p.flavor.sweet for w, p in valid) / valid_weight,
+            salty=sum(w * p.flavor.salty for w, p in valid) / valid_weight,
+            sour=sum(w * p.flavor.sour for w, p in valid) / valid_weight,
+            bitter=sum(w * p.flavor.bitter for w, p in valid) / valid_weight,
+            umami=sum(w * p.flavor.umami for w, p in valid) / valid_weight,
+        )
+
+        active_dims = sum(
+            1
+            for val in [
+                avg_flavor.sweet,
+                avg_flavor.salty,
+                avg_flavor.sour,
+                avg_flavor.bitter,
+                avg_flavor.umami,
+            ]
+            if val > 0.1
+        )
+        balance_score = {0: 0.3, 1: 0.5, 2: 0.8, 3: 0.9, 4: 0.7, 5: 0.5}.get(active_dims, 0.5)
+
+        # Texture variety, counting only ingredients present in meaningful amounts
+        present_textures: set[TextureType] = set()
+        for w, p in valid:
+            if w >= 0.05:  # at least ~5% of the dish by mass
+                present_textures.update(p.textures)
+        # Guarantee at least the dominant ingredient's textures are counted
+        if not present_textures:
+            _, dominant = max(valid, key=lambda item: item[0])
+            present_textures.update(dominant.textures)
+        texture_variety = min(1.0, len(present_textures) / 4.0)
+
+        return round(
+            0.5 * avg_pairing + 0.3 * balance_score + 0.2 * texture_variety,
+            3,
+        )
+
     def suggest_flavor_enhancers(self, ingredient_names: list[str]) -> list[str]:
         """Suggest ingredients that would improve flavor balance.
 
