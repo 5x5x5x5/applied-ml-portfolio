@@ -3,6 +3,14 @@
 Provides a deterministic, seeded simulation of the PubMed/MEDLINE database so
 that agents can demonstrate literature review capabilities without requiring
 network access.
+
+WARNING -- SIMULATED DATA, NOT REAL LITERATURE. Every paper, PMID, author,
+journal, abstract, statistic and "key finding" returned by this tool is
+fabricated on the fly from a hash of the query string. None of it corresponds
+to any real publication in PubMed/MEDLINE. The PMIDs do not resolve. This tool
+exists to exercise the multi-agent orchestration flow, not to retrieve genuine
+evidence. Every response is tagged with ``"simulated": True`` to make this
+explicit to downstream consumers.
 """
 
 from __future__ import annotations
@@ -148,6 +156,7 @@ def _generate_paper(query: str, index: int, rng: random.Random) -> dict[str, Any
     ]
 
     return {
+        "simulated": True,
         "pmid": pmid,
         "title": title,
         "authors": _generate_authors(rng),
@@ -186,6 +195,7 @@ class PubMedTool:
 
         logger.info("pubmed.search", query=query, results=len(papers))
         return {
+            "simulated": True,
             "query": query,
             "total_results": rng.randint(count, count * 50),
             "returned": len(papers),
@@ -214,6 +224,7 @@ class PubMedTool:
         )
         paper["references_count"] = rng.randint(20, 80)
 
+        paper["simulated"] = True
         logger.info("pubmed.get_details", pmid=pmid)
         return paper
 
@@ -227,6 +238,7 @@ class PubMedTool:
 
         logger.info("pubmed.cross_reference", pmid=pmid, direction=direction, count=count)
         return {
+            "simulated": True,
             "source_pmid": pmid,
             "direction": direction,
             "count": count,
@@ -257,6 +269,7 @@ class PubMedTool:
 
         logger.info("pubmed.summarize", pmids=pmids, focus=focus)
         return {
+            "simulated": True,
             "focus": focus,
             "papers_analysed": len(papers),
             "total_patients_across_studies": total_patients,

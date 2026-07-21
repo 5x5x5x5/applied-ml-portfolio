@@ -3,6 +3,14 @@
 Uses a lightweight, dependency-free approach to parse SMILES and estimate
 molecular descriptors without requiring RDKit.  This makes the tool suitable
 for demonstration and testing environments.
+
+NOTE ON FIDELITY: the descriptor estimates (molecular weight, LogP, HBD/HBA,
+TPSA, rings, etc.) are rough approximations of what a real cheminformatics
+toolkit such as RDKit would compute -- adequate for a demo, not for decision
+making. The ADMET output (:meth:`MoleculeTool.predict_admet`) goes further and
+is SIMULATED: most of its toxicology/PK numbers are random values merely seeded
+by the SMILES string, not real predictions. Simulated outputs are tagged with
+``"simulated": True``.
 """
 
 from __future__ import annotations
@@ -247,7 +255,21 @@ class MoleculeTool:
         }
 
     def predict_admet(self, smiles: str) -> dict[str, Any]:
-        """Predict ADMET properties for a molecule."""
+        """Return ILLUSTRATIVE, SIMULATED ADMET values for a molecule.
+
+        WARNING -- THESE ARE NOT REAL ADMET PREDICTIONS. Most of the numbers
+        below (Caco-2 permeability, volume of distribution, plasma protein
+        binding, CYP inhibition calls, half-life, clearance, hepatotoxicity
+        probability, Ames mutagenicity, max recommended daily dose) are drawn
+        from a random number generator that is merely *seeded* by the SMILES
+        string. They are deterministic per molecule but carry no toxicological
+        or pharmacokinetic validity -- no trained model, assay, or QSAR is
+        involved. A couple of fields (oral bioavailability, BBB, hERG) are
+        crude rule-of-thumb heuristics on the estimated descriptors. Use this
+        only to demonstrate how a chemistry agent would consume an ADMET tool;
+        never present these figures as genuine predictions. The return value is
+        tagged with ``"simulated": True``.
+        """
         props = _parse_smiles_lightweight(smiles)
         rng = np.random.default_rng(int(hashlib.md5(smiles.encode()).hexdigest()[:8], 16))
 
@@ -282,6 +304,11 @@ class MoleculeTool:
 
         logger.info("molecule.admet", smiles=smiles[:50])
         return {
+            "simulated": True,
+            "disclaimer": (
+                "Illustrative, SIMULATED ADMET values seeded from the SMILES "
+                "string -- not real predictions from any model or assay."
+            ),
             "smiles": smiles,
             "absorption": {
                 "oral_bioavailability": oral_bioavailability,
