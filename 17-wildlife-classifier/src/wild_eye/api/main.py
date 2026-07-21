@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import io
 import logging
+import os
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
@@ -32,6 +34,7 @@ from wild_eye.analytics.biodiversity_metrics import (
 from wild_eye.models.species_classifier import (
     WildEyeClassifier,
     get_inference_transform,
+    load_classifier,
 )
 
 logger = logging.getLogger(__name__)
@@ -80,6 +83,15 @@ class ClassifyResponse(BaseModel):
     is_empty: bool = Field(description="True if no animal detected")
     is_human: bool = Field(description="True if human detected")
     probabilities: dict[str, float] = Field(description="Per-species probabilities")
+    model_trained: bool = Field(
+        default=False,
+        description="True only when a trained checkpoint is loaded. When false, the "
+        "classification head is untrained and predictions are meaningless.",
+    )
+    warning: str | None = Field(
+        default=None,
+        description="Present when predictions come from an untrained model.",
+    )
 
 
 class SightingResponse(BaseModel):
@@ -305,22 +317,49 @@ _sightings_store: list[Sighting] = []
 
 # Model instance (loaded on startup).
 _model: WildEyeClassifier | None = None
+_model_trained: bool = False
 _transform = get_inference_transform()
+
+# Checkpoint location: set WILDEYE_CHECKPOINT, or drop a file at models/wildeye_classifier.pt.
+_CHECKPOINT_ENV = "WILDEYE_CHECKPOINT"
+_DEFAULT_CHECKPOINT = Path(__file__).resolve().parents[3] / "models" / "wildeye_classifier.pt"
+
+UNTRAINED_WARNING = (
+    "No trained checkpoint is loaded: the classification head has random weights, "
+    "so species predictions are meaningless. Train a model with scripts/train_model.py "
+    "and set WILDEYE_CHECKPOINT to enable real inference."
+)
 
 
 @app.on_event("startup")
 async def load_model() -> None:
-    """Load the classifier model on application startup."""
-    global _model
+    """Load the classifier on startup, preferring a trained checkpoint.
+
+    If a checkpoint is available (via WILDEYE_CHECKPOINT or the default path) it is
+    loaded and the model serves real predictions. Otherwise the model falls back to
+    an ImageNet backbone with an UNTRAINED classification head, and every prediction
+    is flagged as untrained so callers are never misled into trusting random output.
+    """
+    global _model, _model_trained
+    checkpoint_path = os.getenv(_CHECKPOINT_ENV)
+    resolved = Path(checkpoint_path) if checkpoint_path else _DEFAULT_CHECKPOINT
     try:
-        # In production, load from a checkpoint file.
-        # For development, initialize with pretrained backbone.
-        _model = WildEyeClassifier(pretrained=True)
-        _model.eval()
-        logger.info("WildEye model loaded successfully")
+        if resolved.is_file():
+            _model = load_classifier(resolved)
+            _model_trained = True
+            logger.info("WildEye model loaded from trained checkpoint %s", resolved)
+        else:
+            _model = WildEyeClassifier(pretrained=True)
+            _model.eval()
+            _model_trained = False
+            logger.warning(
+                "=" * 72 + "\nWILDEYE: %s\n" + "=" * 72,
+                UNTRAINED_WARNING,
+            )
     except Exception:
         logger.exception("Failed to load model -- classification will be unavailable")
         _model = None
+        _model_trained = False
 
 
 # -- Endpoints ----------------------------------------------------------------
@@ -389,6 +428,8 @@ async def classify_image(
         is_empty=result.is_empty,
         is_human=result.is_human,
         probabilities=result.probabilities,
+        model_trained=_model_trained,
+        warning=None if _model_trained else UNTRAINED_WARNING,
     )
 
 
