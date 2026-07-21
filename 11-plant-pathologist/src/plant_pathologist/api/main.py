@@ -123,6 +123,15 @@ class DiagnosisResponse(BaseModel):
     prevention: list[str]
     inference_time_ms: float
     calibrated: bool
+    model_trained: bool = Field(
+        ...,
+        description="False when the disease/species heads hold randomly "
+        "initialized weights (no trained checkpoint loaded)",
+    )
+    warning: str | None = Field(
+        default=None,
+        description="Populated when the diagnosis comes from untrained model heads",
+    )
 
 
 class DiseaseListItem(BaseModel):
@@ -277,6 +286,12 @@ async def diagnose_leaf(
         prevention=prevention,
         inference_time_ms=round(inference_ms, 2),
         calibrated=result.calibrated,
+        model_trained=model.head_trained,
+        warning=(
+            None
+            if model.head_trained
+            else "diagnosis from an untrained model - not a real diagnosis, do not use"
+        ),
     )
 
 

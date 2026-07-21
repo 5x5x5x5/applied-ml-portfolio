@@ -20,7 +20,8 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import date
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, UploadFile, status
+from fastapi import Depends, FastAPI, File, HTTPException, Query, UploadFile, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -94,7 +95,7 @@ def get_db() -> Session:  # type: ignore[misc]
 
 
 # ---------------------------------------------------------------------------
-# Role-based access control
+# Authentication & role-based access control
 # ---------------------------------------------------------------------------
 
 VALID_ROLES = {"admin", "regulatory_writer", "regulatory_reader", "pseudo_admin", "auditor"}
@@ -108,21 +109,92 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     "auditor": {"read", "audit"},
 }
 
+# Demo-only default bearer tokens. These are intended purely to make the demo
+# runnable out of the box and MUST be overridden in any real deployment by
+# setting REGRECORD_API_TOKENS. The important property is that a caller's role
+# is derived from a bearer token they must possess -- not from an unauthenticated,
+# client-supplied header that anyone could spoof.
+_DEFAULT_DEMO_TOKENS: dict[str, dict[str, str]] = {
+    "demo-admin-token": {"role": "admin", "username": "demo-admin"},
+    "demo-writer-token": {"role": "regulatory_writer", "username": "demo-writer"},
+    "demo-reader-token": {"role": "regulatory_reader", "username": "demo-reader"},
+    "demo-pseudo-token": {"role": "pseudo_admin", "username": "demo-pseudo-admin"},
+    "demo-auditor-token": {"role": "auditor", "username": "demo-auditor"},
+}
+
+
+def _load_api_tokens() -> dict[str, dict[str, str]]:
+    """Build the token -> {role, username} map from configuration.
+
+    Read from the ``REGRECORD_API_TOKENS`` environment variable as a
+    comma-separated list of ``token:role`` or ``token:role:username`` entries.
+    Falls back to demo-only defaults when unset (see ``_DEFAULT_DEMO_TOKENS``).
+    """
+    raw = os.getenv("REGRECORD_API_TOKENS", "").strip()
+    if not raw:
+        return dict(_DEFAULT_DEMO_TOKENS)
+
+    tokens: dict[str, dict[str, str]] = {}
+    for entry in raw.split(","):
+        entry = entry.strip()
+        if not entry:
+            continue
+        parts = entry.split(":")
+        if len(parts) < 2 or not parts[0] or parts[1] not in VALID_ROLES:
+            logger.warning("Ignoring malformed REGRECORD_API_TOKENS entry")
+            continue
+        token, role = parts[0], parts[1]
+        username = parts[2] if len(parts) > 2 and parts[2] else role
+        tokens[token] = {"role": role, "username": username}
+    return tokens
+
+
+# auto_error=False so we can return a 401 with a consistent WWW-Authenticate header.
+_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def authenticate(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+) -> dict[str, str]:
+    """Authenticate the caller from a bearer token, resolving their role.
+
+    Returns the authenticated principal ({"role", "username"}). Raises 401 when
+    the credential is missing or does not map to a known token/role.
+    """
+    if credentials is None or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing authentication credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    principal = _load_api_tokens().get(credentials.credentials)
+    if principal is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid authentication credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return principal
+
 
 def require_permission(permission: str):  # type: ignore[no-untyped-def]
-    """Dependency factory that checks for a specific permission."""
+    """Dependency factory that checks an authenticated caller for a permission.
 
-    def _check(
-        x_user_role: str = Header(default="regulatory_reader"),
-        x_user_name: str = Header(default="anonymous"),
-    ) -> str:
-        role_perms = ROLE_PERMISSIONS.get(x_user_role, set())
+    Authentication happens first (via ``authenticate``); the role is taken from
+    the authenticated credential, never from a spoofable request header. Returns
+    401 for a missing/invalid credential and 403 when authenticated but lacking
+    the required permission.
+    """
+
+    def _check(principal: dict[str, str] = Depends(authenticate)) -> str:
+        role = principal["role"]
+        role_perms = ROLE_PERMISSIONS.get(role, set())
         if permission not in role_perms:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Role '{x_user_role}' lacks permission '{permission}'",
+                detail=f"Role '{role}' lacks permission '{permission}'",
             )
-        return x_user_name
+        return principal["username"]
 
     return _check
 

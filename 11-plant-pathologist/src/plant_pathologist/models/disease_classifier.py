@@ -176,9 +176,19 @@ class PlantDiseaseClassifier(nn.Module):
         self.temperature_scaler = TemperatureScaler()
         self._calibrated = False
 
+        # The EfficientNet backbone is ImageNet-pretrained, but the disease and
+        # species heads start with random weights. Until a trained checkpoint is
+        # loaded, any diagnosis is meaningless. Set True by load_model().
+        self._head_trained = False
+
     @property
     def calibrated(self) -> bool:
         return self._calibrated
+
+    @property
+    def head_trained(self) -> bool:
+        """Whether the classification heads hold trained (not random) weights."""
+        return self._head_trained
 
     def extract_features(self, x: torch.Tensor) -> torch.Tensor:
         """Extract feature vector from input image tensor."""
@@ -257,12 +267,21 @@ class PlantDiseaseClassifier(nn.Module):
             calibrated=self._calibrated,
         )
 
-        logger.info(
-            "Diagnosis: %s (%.2f%% confidence), species: %s",
-            disease_name,
-            disease_conf.item() * 100,
-            species_name,
-        )
+        if self._head_trained:
+            logger.info(
+                "Diagnosis: %s (%.2f%% confidence), species: %s",
+                disease_name,
+                disease_conf.item() * 100,
+                species_name,
+            )
+        else:
+            logger.warning(
+                "UNTRAINED heads: raw argmax %s / species %s (%.2f%% softmax) is NOT "
+                "a validated diagnosis - random-weight output, do not use.",
+                disease_name,
+                species_name,
+                disease_conf.item() * 100,
+            )
         return result
 
     def calibrate(
@@ -444,6 +463,15 @@ def load_model(
         else:
             model.load_state_dict(checkpoint)
             logger.info("Loaded state dict from %s", checkpoint_path)
+        model._head_trained = True
+    else:
+        logger.warning(
+            "%s\nNO TRAINED CHECKPOINT: PlantDiseaseClassifier heads are randomly "
+            "initialized.\nDiagnoses are MEANINGLESS and must not be used for real "
+            "plant disease decisions.\n%s",
+            "=" * 70,
+            "=" * 70,
+        )
 
     model = model.to(device)
     model.eval()

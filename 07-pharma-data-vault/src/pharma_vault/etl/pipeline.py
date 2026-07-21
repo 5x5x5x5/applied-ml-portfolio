@@ -180,37 +180,67 @@ class ETLPipeline:
         logger.info("Executing PL/SQL: %s with params: %s", procedure_name, list(params.keys()))
 
         with self.engine.connect() as conn:
-            # Build the PL/SQL anonymous block
-            param_declarations = []
-            param_assignments = []
+            # Build the PL/SQL anonymous block. OUT parameters are rendered as
+            # real bind placeholders (":name") so the values the procedure
+            # assigns to them can be read back after execution -- previously
+            # they were declared as unbound local variables and discarded.
+            call_params: list[str] = []
+            bind_params: dict[str, Any] = {}
             out_params: list[str] = []
 
             for pname, pvalue in params.items():
+                call_params.append(f":{pname}")
                 if isinstance(pvalue, str) and pvalue.startswith("OUT:"):
-                    param_declarations.append(f"v_{pname} NUMBER;")
-                    param_assignments.append(f"v_{pname}")
                     out_params.append(pname)
                 else:
-                    param_assignments.append(f":{pname}")
-
-            call_params = ", ".join(param_assignments)
+                    bind_params[pname] = pvalue
 
             plsql_block = f"""
-            DECLARE
-                {chr(10).join(param_declarations)}
             BEGIN
-                {procedure_name}({call_params});
+                {procedure_name}({", ".join(call_params)});
             END;
             """
 
-            bind_params = {
-                k: v for k, v in params.items() if not (isinstance(v, str) and v.startswith("OUT:"))
+            out_values: dict[str, Any] = {}
+
+            if out_params:
+                # OUT parameters must be bound against the raw DBAPI cursor
+                # (e.g. oracledb/cx_Oracle cursor.var) so their assigned values
+                # are captured. The common pipeline calls pass no OUT params and
+                # take the SQLAlchemy path below.
+                raw_conn = conn.connection
+                cursor = raw_conn.cursor()
+                try:
+                    out_vars = {p: cursor.var(int) for p in out_params}
+                    cursor.execute(plsql_block, {**bind_params, **out_vars})
+                    raw_conn.commit()
+                    out_values = {p: var.getvalue() for p, var in out_vars.items()}
+                    rows_affected = cursor.rowcount
+                finally:
+                    cursor.close()
+            else:
+                result = conn.execute(text(plsql_block), bind_params)
+                conn.commit()
+                rows_affected = result.rowcount
+
+            # rowcount is -1/None when the driver cannot report it; normalize.
+            if rows_affected is None or rows_affected < 0:
+                rows_affected = 0
+
+            # A procedure that returns a dedicated "rows affected" OUT parameter
+            # overrides the driver-level rowcount.
+            for pname, pvalue in out_values.items():
+                if "row" in pname.lower() and pvalue is not None:
+                    rows_affected = int(pvalue)
+                    break
+
+            output: dict[str, Any] = {
+                "procedure": procedure_name,
+                "status": "success",
+                "rows_affected": rows_affected,
             }
-
-            result = conn.execute(text(plsql_block), bind_params)
-            conn.commit()
-
-            return {"procedure": procedure_name, "status": "success"}
+            output.update(out_values)
+            return output
 
     def _execute_step_with_retry(
         self,
