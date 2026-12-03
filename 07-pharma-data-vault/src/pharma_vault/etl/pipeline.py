@@ -29,6 +29,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from pharma_vault._config import VaultConfig
 from pharma_vault.etl.file_processor import FileProcessor
+from pharma_vault.quality.data_quality import DataQualityFramework
 
 logger = logging.getLogger(__name__)
 

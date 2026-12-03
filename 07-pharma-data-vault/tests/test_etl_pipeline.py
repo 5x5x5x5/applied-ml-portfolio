@@ -14,6 +14,7 @@ Tests cover:
 from __future__ import annotations
 
 import csv
+from datetime import date
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -120,7 +121,7 @@ class TestFileProcessorValidation:
         manifest = FileManifest(
             file_path=str(sample_drug_csv),
             feed_type="drug_feed",
-            file_date="20260305",
+            file_date=date.today().strftime("%Y%m%d"),
             file_size_bytes=sample_drug_csv.stat().st_size,
         )
 
@@ -144,7 +145,7 @@ class TestFileProcessorValidation:
         manifest = FileManifest(
             file_path=str(sample_drug_csv),
             feed_type="drug_feed",
-            file_date="20260305",
+            file_date=date.today().strftime("%Y%m%d"),
             file_size_bytes=sample_drug_csv.stat().st_size,
             expected_checksum=expected_md5,
         )
@@ -244,7 +245,7 @@ class TestFileProcessorProcessing:
         manifest = FileManifest(
             file_path=str(sample_drug_csv),
             feed_type="drug_feed",
-            file_date="20260305",
+            file_date=date.today().strftime("%Y%m%d"),
             file_size_bytes=sample_drug_csv.stat().st_size,
         )
 
@@ -326,7 +327,7 @@ class TestFileProcessorArchival:
         manifest = FileManifest(
             file_path=str(sample_drug_csv),
             feed_type="drug_feed",
-            file_date="20260305",
+            file_date=date.today().strftime("%Y%m%d"),
             file_size_bytes=sample_drug_csv.stat().st_size,
         )
 
@@ -350,7 +351,7 @@ class TestFileProcessorArchival:
         manifest = FileManifest(
             file_path=str(sample_drug_csv),
             feed_type="drug_feed",
-            file_date="20260305",
+            file_date=date.today().strftime("%Y%m%d"),
             file_size_bytes=sample_drug_csv.stat().st_size,
         )
 

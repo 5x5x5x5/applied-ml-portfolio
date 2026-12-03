@@ -201,7 +201,9 @@ class DataQualityFramework:
                     f"SELECT COUNT(*) FROM {table} WHERE {column} IS NULL"
                 )
                 total_count = self._execute_scalar(f"SELECT COUNT(*) FROM {table}")
-                completeness_pct = 100.0 * (total_count - (null_count or 0)) / max(total_count, 1)
+                completeness_pct = (
+                    100.0 if (total_count or 0) == 0 else 100.0 * (total_count - (null_count or 0)) / total_count
+                )
 
                 self._add_result(
                     report,
@@ -233,7 +235,7 @@ class DataQualityFramework:
                         f"SELECT COUNT(*) FROM {table} WHERE {column} IS NULL"
                     )
                     total = self._execute_scalar(f"SELECT COUNT(*) FROM {table}")
-                    pct = 100.0 * (total - (null_count or 0)) / max(total, 1)
+                    pct = 100.0 if (total or 0) == 0 else 100.0 * (total - (null_count or 0)) / total
 
                     self._add_result(
                         report,
