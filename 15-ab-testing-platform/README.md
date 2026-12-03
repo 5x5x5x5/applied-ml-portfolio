@@ -129,3 +129,12 @@ results = client.get(f"/experiments/{exp['id']}/results").json()
 - **ML Integration**: boto3 (SageMaker)
 - **Frontend**: HTML/CSS/JS, Chart.js
 - **CI/CD**: GitHub Actions, AWS ECR/ECS
+
+## Statistical Validity & Monte Carlo Calibration
+
+- **Added Industrial Experimentation Guardrails:** Sample Ratio Mismatch (`check_sample_ratio_mismatch`, Pearson $\chi^2$ at $\alpha=0.001$), CUPED variance reduction (`cuped_ttest`, Deng et al. 2013), and Always-Valid Mixture Sequential Probability Ratio Test (`msprt_test`, Johari et al. 2017).
+- **Monte Carlo Verification (`scripts/benchmark_ab_stats.py`, `benchmarks/results.json`):**
+  - **10-Look Sequential Peeking Null FPR (600 sims, $\alpha=0.05$):** Naive t-test = `19.0%` → **mSPRT always-valid = `1.17%`**
+  - **CUPED Variance Reduction ($\rho = 0.70$, 300 sims):** `49.2%` variance reduction (theoretical $r^2 = 49.0\%$), boosting power from `47.0%` → **`70.3%`**
+  - **SRM Guardrail:** Flags 52.5%/47.5% skew at $p = 5.7 \times 10^{-7}$ while passing balanced 50/50 traffic
+

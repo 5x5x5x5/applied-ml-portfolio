@@ -1,0 +1,21 @@
+{
+  "sequential_peeking_10_looks_null_fpr": {
+    "n_simulations": 600,
+    "nominal_alpha": 0.05,
+    "naive_ttest_peeking_fpr": 0.19,
+    "msprt_always_valid_fpr": 0.0117
+  },
+  "cuped_variance_reduction_rho_0.70": {
+    "n_simulations": 300,
+    "mean_variance_reduction_pct": 49.2,
+    "theoretical_r_squared_pct": 49.0,
+    "raw_ttest_power": 0.47,
+    "cuped_ttest_power": 0.7033
+  },
+  "sample_ratio_mismatch": {
+    "balanced_5012_4988_detected": false,
+    "skewed_5250_4750_detected": true,
+    "skewed_p_value": 5.7e-07
+  },
+  "elapsed_seconds": 3.81
+}

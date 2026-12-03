@@ -808,3 +808,130 @@ class StatisticalEngine:
         se = float(stats.sem(data))
         t_crit = float(stats.t.ppf(1 - alpha / 2, n - 1))
         return (mean - t_crit * se, mean + t_crit * se)
+
+    # ----------------------------------------------------------------
+    # Experiment Integrity & Advanced Inference (SRM, CUPED, mSPRT)
+    # ----------------------------------------------------------------
+
+    def check_sample_ratio_mismatch(
+        self,
+        observed_counts: list[int],
+        expected_ratios: list[float],
+        alpha: float = 0.001,
+    ) -> dict[str, Any]:
+        """Pearson chi-square goodness-of-fit test for Sample Ratio Mismatch (SRM).
+
+        Detects randomization bias, bot filtering skew, or telemetry loss across arms.
+        Uses strict default alpha=0.001 per Kohavi et al. (2020) industry standard.
+        """
+        obs = np.asarray(observed_counts, dtype=np.float64)
+        ratios = np.asarray(expected_ratios, dtype=np.float64)
+        if len(obs) != len(ratios) or len(obs) < 2:
+            raise ValueError("observed_counts and expected_ratios must have matching length >= 2")
+        if np.any(ratios <= 0):
+            raise ValueError("expected_ratios must be strictly positive")
+        total = float(obs.sum())
+        if total <= 0:
+            raise ValueError("Total observed count must be positive")
+        expected = total * (ratios / ratios.sum())
+        chi2, p_value = stats.chisquare(obs, f_exp=expected)
+        return {
+            "chi2_statistic": float(chi2),
+            "p_value": float(p_value),
+            "alpha": alpha,
+            "srm_detected": bool(p_value < alpha),
+            "observed_ratios": (obs / total).round(6).tolist(),
+            "expected_ratios": (ratios / ratios.sum()).round(6).tolist(),
+        }
+
+    def cuped_ttest(
+        self,
+        control_y: np.ndarray,
+        treatment_y: np.ndarray,
+        control_x: np.ndarray,
+        treatment_x: np.ndarray,
+        alpha: float | None = None,
+    ) -> dict[str, Any]:
+        """CUPED (Controlled-experiment Using Pre-Experiment Data, Deng et al. 2013).
+
+        Computes pooled optimal theta = Cov(Y, X) / Var(X) to preserve unbiasedness
+        and evaluates Welch's t-test on variance-reduced outcomes Y_cuped = Y - theta*(X - X_bar).
+        """
+        alpha = alpha or self.default_alpha
+        yc = np.asarray(control_y, dtype=np.float64)
+        yt = np.asarray(treatment_y, dtype=np.float64)
+        xc = np.asarray(control_x, dtype=np.float64)
+        xt = np.asarray(treatment_x, dtype=np.float64)
+
+        x_all = np.concatenate([xc, xt])
+        y_all = np.concatenate([yc, yt])
+        var_x = float(np.var(x_all, ddof=1))
+        theta = float(np.cov(y_all, x_all, ddof=1)[0, 1] / var_x) if var_x > 1e-12 else 0.0
+
+        x_mean = float(np.mean(x_all))
+        yc_adj = yc - theta * (xc - x_mean)
+        yt_adj = yt - theta * (xt - x_mean)
+
+        raw_res = self.two_sample_ttest(yc, yt, alpha=alpha)
+        adj_res = self.two_sample_ttest(yc_adj, yt_adj, alpha=alpha)
+
+        raw_var = float(np.var(yc, ddof=1) + np.var(yt, ddof=1))
+        adj_var = float(np.var(yc_adj, ddof=1) + np.var(yt_adj, ddof=1))
+        var_reduction = 1.0 - (adj_var / raw_var) if raw_var > 1e-12 else 0.0
+
+        return {
+            "theta": round(theta, 6),
+            "variance_reduction_pct": round(var_reduction * 100.0, 2),
+            "raw_result": raw_res,
+            "cuped_result": adj_res,
+        }
+
+    def msprt_test(
+        self,
+        control: np.ndarray,
+        treatment: np.ndarray,
+        tau_sq: float | None = None,
+        alpha: float | None = None,
+    ) -> dict[str, Any]:
+        """Always-valid Mixture Sequential Probability Ratio Test (Johari et al., KDD 2017).
+
+        Computes the exact normal-mixture Bayes factor Lambda_n and always-valid
+        p-value p_av = min(1, 1 / Lambda_n), guaranteeing P(ever reject | H0) <= alpha
+        under arbitrary continuous monitoring/peeking.
+        """
+        alpha = alpha or self.default_alpha
+        c = np.asarray(control, dtype=np.float64)
+        t = np.asarray(treatment, dtype=np.float64)
+        n_c, n_t = len(c), len(t)
+        if n_c < 2 or n_t < 2:
+            return {
+                "e_value": 1.0,
+                "always_valid_p_value": 1.0,
+                "is_significant": False,
+                "diff": 0.0,
+            }
+        diff = float(np.mean(t) - np.mean(c))
+        se_sq = float(np.var(c, ddof=1) / n_c + np.var(t, ddof=1) / n_t)
+        if se_sq <= 1e-12:
+            return {
+                "e_value": 1.0,
+                "always_valid_p_value": 1.0,
+                "is_significant": False,
+                "diff": diff,
+            }
+        # Default mixing variance tau^2 scaled to pooled sample variance / 10 if unspecified
+        if tau_sq is None:
+            pooled_var = float(0.5 * (np.var(c, ddof=1) + np.var(t, ddof=1)))
+            tau_sq = max(pooled_var * 0.1, 1e-6)
+
+        ratio = se_sq / (se_sq + tau_sq)
+        log_lambda = 0.5 * math.log(ratio) + 0.5 * (diff**2) * (tau_sq / (se_sq * (se_sq + tau_sq)))
+        e_value = math.exp(min(log_lambda, 700.0))
+        p_av = min(1.0, 1.0 / max(e_value, 1e-12))
+        return {
+            "e_value": round(e_value, 6),
+            "always_valid_p_value": round(p_av, 6),
+            "is_significant": bool(p_av < alpha),
+            "diff": round(diff, 6),
+            "tau_sq": round(tau_sq, 6),
+        }
