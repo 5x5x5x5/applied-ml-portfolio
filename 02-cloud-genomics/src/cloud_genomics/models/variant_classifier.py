@@ -13,6 +13,7 @@ import logging
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 import joblib
 import numpy as np
@@ -20,8 +21,9 @@ import pandas as pd
 from numpy.typing import NDArray
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import classification_report, confusion_matrix
-from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.metrics import classification_report, cohen_kappa_score, confusion_matrix, f1_score
+from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold, cross_val_predict, cross_val_score
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 
 logger = logging.getLogger(__name__)
@@ -175,7 +177,7 @@ class PredictionResult:
 
 @dataclass
 class ModelMetrics:
-    """Training metrics for the classifier."""
+    """Training and out-of-fold validation metrics for the classifier."""
 
     accuracy: float
     cross_val_mean: float
@@ -183,6 +185,46 @@ class ModelMetrics:
     classification_report: str
     confusion_matrix: NDArray[np.int64]
     feature_importances: dict[str, float]
+    oof_f1_macro: float = 0.0
+    oof_quadratic_weighted_kappa: float = 0.0
+    oof_brier_score: float = 0.0
+    oof_ece: float = 0.0
+    cv_strategy: str = "stratified_kfold"
+
+
+ACMG_ORDINAL: dict[str, int] = {
+    VariantClass.BENIGN.value: 0,
+    VariantClass.LIKELY_BENIGN.value: 1,
+    VariantClass.VUS.value: 2,
+    VariantClass.LIKELY_PATHOGENIC.value: 3,
+    VariantClass.PATHOGENIC.value: 4,
+}
+
+
+def _compute_brier_and_ece(
+    y_true: NDArray[np.int64],
+    y_prob: NDArray[np.float64],
+    n_bins: int = 10,
+) -> tuple[float, float]:
+    """Compute multiclass Brier score and Expected Calibration Error (ECE)."""
+    n_samples, n_classes = y_prob.shape
+    if n_samples == 0:
+        return 0.0, 0.0
+    one_hot = np.zeros((n_samples, n_classes), dtype=np.float64)
+    one_hot[np.arange(n_samples), y_true] = 1.0
+    brier = float(np.mean(np.sum((y_prob - one_hot) ** 2, axis=1)))
+
+    confs = np.max(y_prob, axis=1)
+    preds = np.argmax(y_prob, axis=1)
+    accs = (preds == y_true).astype(np.float64)
+    edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    for i in range(n_bins):
+        lo, hi = edges[i], edges[i + 1]
+        mask = (confs > lo) & (confs <= hi) if i > 0 else (confs >= lo) & (confs <= hi)
+        if np.any(mask):
+            ece += (np.sum(mask) / n_samples) * abs(float(np.mean(accs[mask])) - float(np.mean(confs[mask])))
+    return brier, float(ece)
 
 
 class VariantClassifier:
@@ -270,16 +312,24 @@ class VariantClassifier:
             df["total_exons"] > 0, df["exon_number"] / df["total_exons"], 0.0
         )
 
-        # Domain impact score
+        # Domain impact score: explicitly mask unknown active-site distance (-1.0)
+        # so unknown distance does NOT score higher than a known close distance.
+        has_active_dist = (df["distance_to_active_site"] >= 0.0).astype(float)
+        df["has_active_site_distance"] = has_active_dist
+        proximity = np.where(
+            df["distance_to_active_site"] >= 0.0,
+            1.0 / (1.0 + df["distance_to_active_site"]),
+            0.05,
+        )
         df["domain_impact"] = (
             df["in_protein_domain"].astype(float)
             * df["domain_conservation"]
-            * (1.0 / (1.0 + np.abs(df["distance_to_active_site"])))
+            * proximity
         )
 
         # Splice impact: high SpliceAI near splice site
         df["splice_impact"] = df["splice_ai_score"] * (
-            1.0 / (1.0 + df["max_splice_distance"] / 10.0)
+            1.0 / (1.0 + np.maximum(df["max_splice_distance"], 0.0) / 10.0)
         )
 
         return df.values.astype(np.float64)
@@ -289,16 +339,19 @@ class VariantClassifier:
         features: list[VariantFeatures],
         labels: list[VariantClass],
         calibrate: bool = True,
+        groups: list[str] | None = None,
     ) -> ModelMetrics:
-        """Train the variant classifier on labeled data.
+        """Train the variant classifier on labeled data with leakage-free CV.
 
         Args:
             features: List of VariantFeatures for each training sample.
             labels: Corresponding ACMG classification labels.
             calibrate: Whether to apply probability calibration.
+            groups: Optional gene/locus identifiers for StratifiedGroupKFold to
+                prevent gene-level data leakage across CV folds.
 
         Returns:
-            ModelMetrics with training performance statistics.
+            ModelMetrics with out-of-fold validation statistics.
 
         Raises:
             ValueError: If features and labels have different lengths or
@@ -307,6 +360,10 @@ class VariantClassifier:
         if len(features) != len(labels):
             raise ValueError(
                 f"Features ({len(features)}) and labels ({len(labels)}) must have same length"
+            )
+        if groups is not None and len(groups) != len(features):
+            raise ValueError(
+                f"Groups ({len(groups)}) and features ({len(features)}) must have same length"
             )
         if len(features) < 10:
             raise ValueError(f"Need at least 10 training samples, got {len(features)}")
@@ -321,25 +378,47 @@ class VariantClassifier:
         self._label_encoder.fit([vc.value for vc in VariantClass])
         y = self._label_encoder.transform(y_str)
 
-        # Feature engineering
+        # Feature engineering (row-wise stateless transforms)
         X_engineered = self._engineer_features(X_raw)
 
-        # Scale features
-        X_scaled = self._scaler.fit_transform(X_engineered)
+        # Leakage-free cross-validation: StandardScaler MUST be fit inside each fold
+        min_class_count = int(np.min(np.bincount(y))) if len(np.unique(y)) > 1 else 2
+        n_splits = max(2, min(5, min_class_count))
+        cv_pipeline = Pipeline(
+            [
+                ("scaler", StandardScaler()),
+                ("rf", RandomForestClassifier(**self._model_params)),
+            ]
+        )
+        if groups is not None and len(set(groups)) >= n_splits:
+            cv: Any = StratifiedGroupKFold(n_splits=n_splits)
+            cv_strategy = "stratified_group_kfold"
+            cv_scores = cross_val_score(
+                cv_pipeline, X_engineered, y, cv=cv, groups=groups, scoring="accuracy"
+            )
+            oof_probs = cross_val_predict(
+                cv_pipeline, X_engineered, y, cv=cv, groups=groups, method="predict_proba"
+            )
+        else:
+            cv = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=42)
+            cv_strategy = "stratified_kfold"
+            cv_scores = cross_val_score(cv_pipeline, X_engineered, y, cv=cv, scoring="accuracy")
+            oof_probs = cross_val_predict(
+                cv_pipeline, X_engineered, y, cv=cv, method="predict_proba"
+            )
 
-        # Train Random Forest
+        # Fit final scaler and model on full training set
+        X_scaled = self._scaler.fit_transform(X_engineered)
         self._model = RandomForestClassifier(**self._model_params)
         self._model.fit(X_scaled, y)
 
-        # Cross-validation
-        cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-        cv_scores = cross_val_score(self._model, X_scaled, y, cv=cv, scoring="accuracy")
-
         # Probability calibration for better-calibrated confidence scores
-        if calibrate and len(features) >= 20:
-            cal_cv = StratifiedKFold(n_splits=3, shuffle=True, random_state=42)
+        if calibrate and len(features) >= 20 and min_class_count >= 3:
+            cal_cv = StratifiedKFold(n_splits=min(3, min_class_count), shuffle=True, random_state=42)
             self._calibrated_model = CalibratedClassifierCV(
-                self._model, cv=cal_cv, method="isotonic"
+                RandomForestClassifier(**self._model_params),
+                cv=cal_cv,
+                method="isotonic",
             )
             self._calibrated_model.fit(X_scaled, y)
             logger.info("Applied isotonic probability calibration")
@@ -356,6 +435,7 @@ class VariantClassifier:
             "conservation_x_pathogenicity",
             "rarity_score",
             "exon_position_ratio",
+            "has_active_site_distance",
             "domain_impact",
             "splice_impact",
         ]
@@ -371,16 +451,28 @@ class VariantClassifier:
             )
         }
 
-        # Generate classification report
-        y_pred = self._model.predict(X_scaled)
-        class_names = list(self._label_encoder.classes_)
-        report = classification_report(y, y_pred, target_names=class_names, zero_division=0)
-        conf_matrix = confusion_matrix(y, y_pred)
+        # Honest out-of-fold evaluation metrics (prevents overfitting illusion)
+        present_classes = np.unique(y)
+        oof_pred_indices = np.argmax(oof_probs, axis=1)
+        oof_pred = present_classes[oof_pred_indices]
+        class_names = [str(self._label_encoder.inverse_transform([c])[0]) for c in present_classes]
+        report = classification_report(
+            y, oof_pred, labels=present_classes, target_names=class_names, zero_division=0
+        )
+        conf_matrix = confusion_matrix(y, oof_pred, labels=present_classes)
+        oof_f1_macro = float(f1_score(y, oof_pred, average="macro", zero_division=0))
+
+        y_true_ord = [ACMG_ORDINAL[str(self._label_encoder.inverse_transform([c])[0])] for c in y]
+        y_pred_ord = [ACMG_ORDINAL[str(self._label_encoder.inverse_transform([c])[0])] for c in oof_pred]
+        oof_qwk = float(cohen_kappa_score(y_true_ord, y_pred_ord, weights="quadratic")) if len(present_classes) > 1 else 0.0
+
+        local_idx = np.searchsorted(present_classes, y)
+        oof_brier, oof_ece = _compute_brier_and_ece(local_idx, oof_probs)
 
         self._is_trained = True
 
         self._training_metrics = ModelMetrics(
-            accuracy=float(self._model.score(X_scaled, y)),
+            accuracy=float(np.mean(oof_pred == y)),
             cross_val_mean=float(cv_scores.mean()),
             cross_val_std=float(cv_scores.std()),
             classification_report=report,
@@ -388,6 +480,11 @@ class VariantClassifier:
             feature_importances=dict(
                 sorted(importances_dict.items(), key=lambda x: x[1], reverse=True)
             ),
+            oof_f1_macro=oof_f1_macro,
+            oof_quadratic_weighted_kappa=oof_qwk,
+            oof_brier_score=oof_brier,
+            oof_ece=oof_ece,
+            cv_strategy=cv_strategy,
         )
 
         logger.info(
@@ -474,6 +571,7 @@ class VariantClassifier:
             "conservation_x_pathogenicity",
             "rarity_score",
             "exon_position_ratio",
+            "has_active_site_distance",
             "domain_impact",
             "splice_impact",
         ]
@@ -696,7 +794,7 @@ def generate_synthetic_training_data(
     ]
 
     for _ in range(n_samples):
-        label = rng.choice(class_distribution, p=class_weights)
+        label = class_distribution[int(rng.choice(len(class_distribution), p=class_weights))]
 
         # Generate features correlated with the label
         pathogenicity_bias = {

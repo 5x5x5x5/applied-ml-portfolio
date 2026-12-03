@@ -183,6 +183,17 @@ uv run ruff check src/ tests/
 uv run ruff format --check src/ tests/
 ```
 
+## Scientific Methods & Benchmark Results
+
+- **Leakage-Free Cross-Validation & Gene Grouping:** Encapsulates `StandardScaler` + `RandomForestClassifier` inside an `sklearn.pipeline.Pipeline` during CV (preventing fold leakage) and supports `StratifiedGroupKFold` by gene/locus to prevent gene-level memorization.
+- **Explicit Active-Site Missingness Handling:** Separates unknown `distance_to_active_site == -1.0` via `has_active_site_distance` indicator so unknown structural distance never outscores known proximal variants.
+- **Tavtigian et al. (2018) Bayesian ACMG/AMP Rule Engine (`models/acmg_rules.py`):** Quantitative OddsPath combination for BA1, BS1, PM2_Supporting, PVS1, PM1, PP3/BP4 (Pejaver et al. 2022 calibrated REVEL/CADD/SpliceAI thresholds), and BP7.
+- **Reproducible Benchmark (`scripts/benchmark_genomics.py`, `benchmarks/results.json`, n=1,000 variants across 50 genes):**
+  - **Gene-Grouped 5-Fold CV Accuracy:** `0.9692 ± 0.0132` | **OOF Macro F1:** `0.9669` | **OOF Quadratic Weighted Kappa:** `0.9918`
+  - **Calibration:** OOF Brier `0.0637`, OOF ECE `0.0787`
+  - **ACMG Bayesian Rule Concordance (pathogenic vs. benign extremes):** `83.4%`
+  - **Measured Latency:** `20.43 ms / variant`
+
 ## License
 
 MIT

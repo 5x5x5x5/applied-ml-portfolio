@@ -11,9 +11,16 @@ from cloud_genomics.api.main import app
 from cloud_genomics.pipeline.vcf_processor import create_sample_vcf
 
 
+@pytest.fixture(scope="module")
+async def _app_lifespan():
+    """Run FastAPI lifespan once per test module to avoid retraining RF per test."""
+    async with app.router.lifespan_context(app):
+        yield
+
+
 @pytest.fixture
-async def client() -> AsyncClient:
-    """Create an async test client for the FastAPI app."""
+async def client(_app_lifespan) -> AsyncClient:
+    """Create an async test client for the FastAPI app with lifespan active."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c

@@ -1,0 +1,23 @@
+{
+  "n_variants": 1000,
+  "n_genes": 50,
+  "stratified_kfold": {
+    "cv_accuracy_mean": 0.975,
+    "cv_accuracy_std": 0.0195,
+    "oof_f1_macro": 0.9727,
+    "oof_quadratic_weighted_kappa": 0.9934,
+    "oof_brier_score": 0.0623,
+    "oof_ece": 0.0828
+  },
+  "gene_grouped_kfold": {
+    "cv_accuracy_mean": 0.9692,
+    "cv_accuracy_std": 0.0132,
+    "oof_f1_macro": 0.9669,
+    "oof_quadratic_weighted_kappa": 0.9918,
+    "oof_brier_score": 0.0637,
+    "oof_ece": 0.0787
+  },
+  "acmg_bayesian_concordance_extremes": 0.8342,
+  "latency_ms_per_variant": 20.43,
+  "elapsed_seconds": 7.1
+}
