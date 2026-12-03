@@ -698,8 +698,220 @@
    THEME 4: NOIR — Original BioTech Noir preserved verbatim
    (Inherits base styles.css and project.css completely untouched)
    ═══════════════════════════════════════════════════════════════════════════ */
+:root[data-theme="noir"] {
+  --bg-deep: #06060c;
+  --bg-primary: #0a0a12;
+  --bg-elevated: #10101c;
+  --bg-card-solid: #131320;
+  --cyan: #00e5ff;
+  --text-primary: #e6e6ef;
+  --text-secondary: #9a9ab0;
+  --text-muted: #5f5f76;
+  --rule: rgba(255, 255, 255, 0.09);
+  --rule-strong: rgba(255, 255, 255, 0.18);
+  --font-display: "Syne", sans-serif;
+  --font-body: "IBM Plex Sans", sans-serif;
+  --font-mono: "IBM Plex Mono", monospace;
+}
+
 :root[data-theme="noir"] .theme-pill-btn.active {
   background: var(--cyan);
   border-color: var(--cyan);
   color: var(--bg-deep);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RENDERED JUPYTER NOTEBOOKS (projects/notebooks/*.html)
+   Applies all 4 themes cleanly over nbconvert's JupyterLab markup.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.nb-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 980px;
+  margin: 0 auto 1.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--bg-deep) 90%, transparent);
+  backdrop-filter: blur(12px);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+}
+
+.nb-topbar a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.18s ease;
+}
+
+.nb-topbar a:hover {
+  color: var(--text-primary);
+}
+
+.nb-topbar-right {
+  color: var(--text-muted);
+  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+}
+
+body.jp-Notebook {
+  background-color: var(--bg-deep) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-body) !important;
+  padding: 0 clamp(1rem, 4vw, 2.5rem) 5.5rem !important;
+  margin: 0 !important;
+}
+
+body.jp-Notebook > main,
+body.jp-Notebook > .jp-Cell {
+  max-width: 980px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+body.jp-Notebook .jp-RenderedMarkdown,
+body.jp-Notebook .jp-RenderedHTMLCommon {
+  color: var(--text-primary) !important;
+  font-family: var(--font-body) !important;
+  line-height: 1.65;
+}
+
+body.jp-Notebook .jp-RenderedHTMLCommon h1,
+body.jp-Notebook .jp-RenderedHTMLCommon h2,
+body.jp-Notebook .jp-RenderedHTMLCommon h3 {
+  font-family: var(--font-display) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--rule) !important;
+}
+
+body.jp-Notebook .jp-RenderedHTMLCommon p,
+body.jp-Notebook .jp-RenderedHTMLCommon li {
+  color: var(--text-secondary) !important;
+}
+
+body.jp-Notebook .jp-RenderedHTMLCommon strong {
+  color: var(--text-primary) !important;
+}
+
+body.jp-Notebook .jp-RenderedHTMLCommon code {
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent) !important;
+  color: var(--text-primary) !important;
+  padding: 0.12em 0.35em;
+  border-radius: 3px;
+  font-family: var(--font-mono) !important;
+}
+
+body.jp-Notebook .jp-InputArea-editor {
+  background: var(--bg-primary) !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 4px;
+}
+
+body.jp-Notebook .jp-InputPrompt,
+body.jp-Notebook .jp-OutputPrompt {
+  color: var(--text-muted) !important;
+  font-family: var(--font-mono) !important;
+}
+
+body.jp-Notebook .jp-RenderedText pre,
+body.jp-Notebook .jp-RenderedText,
+body.jp-Notebook .highlight pre {
+  color: var(--text-primary) !important;
+  font-family: var(--font-mono) !important;
+}
+
+body.jp-Notebook .highlight {
+  background: var(--bg-primary) !important;
+  color: var(--text-primary) !important;
+}
+
+body.jp-Notebook .jp-RenderedHTMLCommon table {
+  color: var(--text-primary) !important;
+  border-color: var(--rule) !important;
+}
+
+body.jp-Notebook .jp-RenderedHTMLCommon thead {
+  border-bottom: 1px solid var(--rule-strong) !important;
+}
+
+body.jp-Notebook .jp-RenderedHTMLCommon tr {
+  background: transparent !important;
+  border-color: var(--rule) !important;
+}
+
+body.jp-Notebook .jp-RenderedHTMLCommon tbody tr:nth-child(odd) {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent) !important;
+}
+
+body.jp-Notebook .jp-RenderedHTMLCommon th,
+body.jp-Notebook .jp-RenderedHTMLCommon td {
+  color: var(--text-primary) !important;
+  border-color: var(--rule) !important;
+}
+
+/* Syntax tokens + crisp white mat for matplotlib plots on dark themes */
+:root[data-theme="cyanotype"] body.jp-Notebook,
+:root[data-theme="slate"] body.jp-Notebook,
+:root[data-theme="noir"] body.jp-Notebook {
+  --jp-layout-color0: var(--bg-deep);
+  --jp-layout-color1: var(--bg-primary);
+  --jp-layout-color2: var(--bg-elevated);
+  --jp-content-font-color0: var(--text-primary);
+  --jp-content-font-color1: var(--text-primary);
+  --jp-content-font-color2: var(--text-secondary);
+  --jp-cell-editor-background: var(--bg-primary);
+  --jp-border-color1: var(--rule);
+  --jp-border-color2: var(--rule);
+  --jp-mirror-editor-variable-color: #e6edf3;
+  --jp-mirror-editor-keyword-color: #79c0ff;
+  --jp-mirror-editor-string-color: #a5d6ff;
+  --jp-mirror-editor-number-color: #7ee787;
+  --jp-mirror-editor-comment-color: #8b949e;
+  --jp-mirror-editor-operator-color: #ff9bce;
+  --jp-mirror-editor-punctuation-color: #c9d1d9;
+}
+
+:root[data-theme="cyanotype"] body.jp-Notebook .jp-RenderedImage img,
+:root[data-theme="slate"] body.jp-Notebook .jp-RenderedImage img,
+:root[data-theme="noir"] body.jp-Notebook .jp-RenderedImage img {
+  background: #ffffff;
+  padding: 12px;
+  border-radius: 4px;
+  border: 1px solid var(--rule-strong);
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme="cyanotype"] body.jp-Notebook .jp-InputArea-editor,
+:root[data-theme="cyanotype"] body.jp-Notebook .jp-RenderedImage img {
+  border-radius: 0;
+}
+
+:root[data-theme="monograph"] body.jp-Notebook {
+  --jp-layout-color0: var(--bg-deep);
+  --jp-layout-color1: #ffffff;
+  --jp-layout-color2: var(--bg-primary);
+  --jp-content-font-color0: var(--text-primary);
+  --jp-content-font-color1: var(--text-primary);
+  --jp-content-font-color2: var(--text-secondary);
+  --jp-cell-editor-background: #ffffff;
+  --jp-border-color1: var(--rule);
+  --jp-border-color2: var(--rule);
+}
+
+:root[data-theme="monograph"] body.jp-Notebook .jp-InputArea-editor,
+:root[data-theme="monograph"] body.jp-Notebook .highlight {
+  background: #ffffff !important;
+}
+
+:root[data-theme="monograph"] body.jp-Notebook .jp-RenderedImage img {
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid var(--rule);
 }

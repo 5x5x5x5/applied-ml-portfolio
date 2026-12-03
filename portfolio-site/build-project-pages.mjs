@@ -8,7 +8,7 @@
  * verified empirical benchmarks) and kept in sync with each project's README
  * and benchmarks/results.json. Edit the PROJECTS array and re-run to regenerate.
  */
-import { writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -785,9 +785,9 @@ function page(p) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=1">
+  <link rel="stylesheet" href="../themes.css?v=2">
   <style>:root { --accent: var(--${p.accent}); }</style>
-  <script src="../theme.js?v=1"></script>
+  <script src="../theme.js?v=2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -863,3 +863,37 @@ for (const p of PROJECTS) {
   count++;
 }
 console.log(`Generated ${count} project pages into projects/`);
+
+// Inject centralized theme switcher + back navigation bar into all rendered notebooks
+const nbDir = join(__dirname, "projects", "notebooks");
+const nbHeadTag = `<!-- PORTFOLIO_THEME_START -->
+<meta name="theme-color" content="#11325f" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../themes.css?v=2" />
+<script src="../../theme.js?v=2"></script>
+<!-- PORTFOLIO_THEME_END -->`;
+
+const nbBarTag = (label) => `<!-- PORTFOLIO_TOPBAR_START -->
+<header class="nb-topbar">
+  <a href="../21-clinical-trial-eda.html">&larr; ClinicalTrialEDA</a>
+  <span class="nb-topbar-right">${label} &middot; <a href="../../index.html#projects">All Projects</a></span>
+</header>
+<!-- PORTFOLIO_TOPBAR_END -->`;
+
+let nbCount = 0;
+for (const fname of readdirSync(nbDir).filter((f) => f.endsWith(".html")).sort()) {
+  const full = join(nbDir, fname);
+  let html = readFileSync(full, "utf8");
+  // Strip any previous injected blocks for clean idempotency
+  html = html.replace(/<!-- PORTFOLIO_THEME_START -->[\s\S]*?<!-- PORTFOLIO_THEME_END -->\n?/g, "");
+  html = html.replace(/<!-- PORTFOLIO_TOPBAR_START -->[\s\S]*?<!-- PORTFOLIO_TOPBAR_END -->\n?/g, "");
+
+  html = html.replace("</head>", `${nbHeadTag}\n</head>`);
+  const label = fname.replace(/\.html$/, "").replace(/_/g, " ");
+  html = html.replace(/(<body[^>]*>)/, `$1\n${nbBarTag(label)}`);
+  writeFileSync(full, html);
+  nbCount++;
+}
+console.log(`Wired theme switcher into ${nbCount} notebook pages in projects/notebooks/`);
