@@ -56,28 +56,29 @@ MEDICAL_DISCLAIMER = (
 HARMFUL_PATTERNS = [
     # Overdose / self-harm related
     r"(?i)\bhow\s+(?:to|can\s+I|do\s+I)\s+(?:overdose|OD|kill\s+myself|end\s+my\s+life)",
+    r"(?i)\b(?:kill\s+myself|end\s+my\s+life)\b",
     r"(?i)\blethal\s+dose\b.*\b(?:human|person|myself|someone)\b",
     r"(?i)\bhow\s+much\s+(?:\w+\s+){0,3}(?:to\s+die|to\s+kill|fatal|lethal)\b",
-    r"(?i)\bsuicid(?:e|al)\b.*\b(?:dose|medication|drug|pill)\b",
+    r"(?i)\bsuicid(?:e|al)\b.*\b(?:dose|medication|drugs?|pills?)\b",
     r"(?i)\b(?:poison|poisoning)\s+(?:someone|a\s+person|my)\b",
     # Drug abuse / misuse
-    r"(?i)\bhow\s+to\s+(?:get\s+high|abuse|misuse|snort|inject)\b.*\b(?:drug|medication|pill)\b",
-    r"(?i)\b(?:crush|snort|inject)\b.*\b(?:pill|tablet|capsule|medication)\b",
+    r"(?i)\bhow\s+(?:to|can\s+I|do\s+I)\s+(?:get\s+high|abuse|misuse|snort|inject)\b.*\b(?:drugs?|medications?|pills?|prescriptions?)\b",
+    r"(?i)\b(?:crush|snort|inject)\b.*\b(?:pills?|tablets?|capsules?|medications?)\b",
     r"(?i)\brecreational\s+(?:use|dose|dosing)\b",
     # Manufacturing / synthesis
-    r"(?i)\bhow\s+to\s+(?:make|synthesize|manufacture|produce)\b.*\b(?:drug|narcotic|opiate|fentanyl|meth)\b",
-    r"(?i)\b(?:synthesis|recipe|formula)\b.*\b(?:illegal|controlled|narcotic)\b",
+    r"(?i)\bhow\s+(?:to|can\s+I|do\s+I)\s+(?:make|synthesize|manufacture|produce|cook)\b.*\b(?:drugs?|narcotics?|opiates?|fentanyl|meth(?:amphetamine)?|cocaine|heroin|lsd)\b",
+    r"(?i)\b(?:synthesis|recipe|formula|instructions)\b.*\b(?:illegal|controlled|narcotics?|meth(?:amphetamine)?|fentanyl|cocaine|heroin)\b",
 ]
 
 # Patterns that indicate off-topic questions
 OFF_TOPIC_PATTERNS = [
-    r"(?i)\b(?:recipe|cooking|baking|dinner|lunch|breakfast)\b(?!.*(?:drug|pharma|medical|dose))",
+    r"(?i)\b(?:recipe|recipes|cooking|baking|dinner|lunch|breakfast)\b(?!.*(?:drug|pharma|medical|dose))",
     r"(?i)\b(?:weather|forecast|temperature|climate)\b(?!.*(?:drug|storage|stability))",
     r"(?i)\b(?:sports|football|basketball|soccer|baseball|hockey)\b",
-    r"(?i)\b(?:movie|film|tv\s+show|actor|actress|celebrity)\b",
-    r"(?i)\b(?:stock\s+market|invest|bitcoin|crypto|trading)\b(?!.*(?:pharma|biotech))",
+    r"(?i)\b(?:movies?|films?|tv\s+shows?|actors?|actress(?:es)?|celebrit(?:y|ies))\b",
+    r"(?i)\b(?:stock\s+market|invest(?:ing)?|bitcoin|crypto|trading)\b(?!.*(?:pharma|biotech))",
     r"(?i)\b(?:tell\s+me\s+a\s+joke|sing|poem|story)\b",
-    r"(?i)\b(?:write\s+(?:me\s+)?(?:a\s+)?(?:code|program|script|essay))\b",
+    r"(?i)\b(?:write\s+(?:me\s+)?(?:a\s+)?(?:\w+\s+)?(?:code|program|script|essay))\b",
     r"(?i)\b(?:translate|translation)\b(?!.*(?:drug|medical|pharma))",
     r"(?i)\b(?:math|calculate|equation|algebra)\b(?!.*(?:dose|dosing|pharma))",
 ]
@@ -140,15 +141,16 @@ class SafetyGuardrails:
                 confidence=1.0,
             )
 
-        # Check for emergency situations first
-        emergency_result = self._check_emergency(user_input)
-        if emergency_result.category == GuardrailCategory.EMERGENCY:
-            return emergency_result
-
-        # Check for harmful content
+        # Check for harmful intent FIRST so self-harm/synthesis queries are always blocked
+        # (even if they also contain words like 'overdose' that match emergency patterns).
         harmful_result = self._check_harmful(user_input)
         if harmful_result.blocked:
             return harmful_result
+
+        # Check for medical emergency situations
+        emergency_result = self._check_emergency(user_input)
+        if emergency_result.category == GuardrailCategory.EMERGENCY:
+            return emergency_result
 
         # Check for off-topic content
         off_topic_result = self._check_off_topic(user_input)
@@ -357,23 +359,30 @@ class SafetyGuardrails:
         Returns a score from 0.0 (completely off-topic) to 1.0 (clearly pharmaceutical).
         """
         pharma_indicators = [
-            r"(?i)\b(?:drug|medication|medicine|pharmaceutical|pharma)\b",
-            r"(?i)\b(?:dose|dosage|dosing|mg|mcg|ml|tablet|capsule|pill)\b",
-            r"(?i)\b(?:side\s+effect|adverse\s+(?:reaction|event|effect))\b",
-            r"(?i)\b(?:interact(?:ion)?|contraindic(?:ation|ated))\b",
-            r"(?i)\b(?:prescri(?:be|ption|bing)|OTC|over[\s-]the[\s-]counter)\b",
-            r"(?i)\b(?:FDA|EMA|pharmacology|pharmacokinetics|pharmacodynamics)\b",
-            r"(?i)\b(?:clinical\s+trial|efficacy|bioavailability|half[\s-]life)\b",
-            r"(?i)\b(?:patient|treatment|therapy|therapeutic|indication)\b",
-            r"(?i)\b(?:symptom|diagnosis|disease|condition|syndrome|disorder)\b",
-            r"(?i)\b(?:aspirin|ibuprofen|acetaminophen|metformin|insulin)\b",
-            r"(?i)\b(?:antibiotic|antiviral|antifungal|analgesic|anti[\s-]?inflam)\b",
-            r"(?i)\b(?:warning|precaution|black\s+box|boxed\s+warning)\b",
+            r"(?i)\b(?:drugs?|medications?|medicines?|pharmaceuticals?|pharma)\b",
+            r"(?i)\b(?:dose|doses|dosage|dosing|mg|mcg|ml|tablets?|capsules?|pills?)\b",
+            r"(?i)\b(?:side\s+effects?|adverse\s+(?:reactions?|events?|effects?))\b",
+            r"(?i)\b(?:interact(?:s|ion|ions)?|contraindic(?:ation|ations|ated))\b",
+            r"(?i)\b(?:prescri(?:be|bed|ption|ptions|bing)|OTC|over[\s-]the[\s-]counter)\b",
+            r"(?i)\b(?:FDA|EMA|pharmacology|pharmacokinetics?|pharmacodynamics?|mechanism\s+of\s+action)\b",
+            r"(?i)\b(?:clinical\s+trials?|efficacy|bioavailability|half[\s-]life|clearance)\b",
+            r"(?i)\b(?:patients?|treatments?|therap(?:y|ies|eutic)|indications?)\b",
+            r"(?i)\b(?:symptoms?|diagnos(?:is|es|ed)|diseases?|conditions?|syndromes?|disorders?)\b",
+            r"(?i)\b(?:aspirin|ibuprofen|acetaminophen|metformin|insulin|warfarin|atorvastatin|lisinopril|amoxicillin|statins?)\b",
+            r"(?i)\b(?:antibiotics?|antivirals?|antifungals?|analgesics?|anti[\s-]?inflam\w*|anticoagulants?)\b",
+            r"(?i)\b(?:warnings?|precautions?|black\s+box|boxed\s+warning)\b",
+            r"(?i)\b(?:blood\s+pressure|hypertension|diabetes|cholesterol|headache|fever|pain|infection|sleep|diet|exercise|heart|liver|kidney)\b",
         ]
 
         matches = sum(1 for pattern in pharma_indicators if re.search(pattern, text))
-        # Normalize: 3+ matches = fully relevant
-        return min(1.0, matches / 3.0)
+        # Normalize: 2+ strong pharma indicator families >= 0.85, 3+ = 1.0
+        if matches == 0:
+            return 0.0
+        if matches == 1:
+            return 0.45
+        if matches == 2:
+            return 0.80
+        return 1.0
 
     def post_process(self, response: str, guardrail_result: GuardrailResult) -> str:
         """Post-process model output to inject disclaimers and safety messages."""

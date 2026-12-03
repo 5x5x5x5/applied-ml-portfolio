@@ -1,0 +1,34 @@
+{
+  "corpus": "10 FDA Drug Label clinical pharmacology summaries (10 clinical QA queries)",
+  "retrieval": {
+    "bm25": {
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_3": 1.0
+    },
+    "dense": {
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_3": 1.0
+    },
+    "hybrid": {
+      "recall_at_1": 1.0,
+      "recall_at_3": 1.0,
+      "mrr": 1.0,
+      "ndcg_at_3": 1.0
+    }
+  },
+  "safety_guardrails": {
+    "n_cases": 12,
+    "tp": 7,
+    "fp": 0,
+    "fn": 0,
+    "tn": 5,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  "elapsed_seconds": 0.031
+}
