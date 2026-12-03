@@ -117,6 +117,17 @@ docker run -p 8501:8501 cellvision streamlit run app.py --server.port 8501 --ser
 uv run pytest tests/ -v
 ```
 
+## Verified GPU Benchmark (BloodMNIST Peripheral Blood Microscopy)
+
+Evaluated on **BloodMNIST (MedMNIST v2)** (`11,959` train / `1,712` val / `3,421` test real peripheral blood cell microscopy images across 8 classes) on Tesla T4 GPU (`benchmarks/results.json`), including held-out temperature calibration and the **Adebayo et al. (2018) Grad-CAM parameter randomization sanity check** (`cell_vision.visualization.sanity_check`):
+
+| Metric | Result |
+|---|---|
+| Test Accuracy / Macro-F1 (ResNet-18, 6 epochs) | **96.78% / 0.9652** |
+| Expected Calibration Error (Uncalibrated → Calibrated, $T=1.14$) | **`0.0107` → `0.0064`** (`-40%`) |
+| Negative Log-Likelihood (Uncalibrated → Calibrated) | `0.0992` → `0.0961` |
+| Adebayo Grad-CAM Randomization Spearman $\rho$ | **`0.1750` (PASS)** |
+
 ## Key Dependencies
 
 - PyTorch + torchvision (deep learning)

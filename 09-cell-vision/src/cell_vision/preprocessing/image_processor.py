@@ -172,8 +172,8 @@ class MacenkoNormalizer:
         # Normalize stain vectors
         he_vectors = he_vectors / np.linalg.norm(he_vectors, axis=0)
 
-        # Get concentrations and max values
-        concentrations = od_tissue @ np.linalg.pinv(he_vectors)
+        # Get concentrations and max values: OD ≈ C @ H^T  =>  C = OD @ pinv(H^T)
+        concentrations = od_tissue @ np.linalg.pinv(he_vectors.T)
         max_conc = np.percentile(concentrations, self.percentile, axis=0)
 
         return he_vectors, max_conc
@@ -197,8 +197,8 @@ class MacenkoNormalizer:
         # Extract source stain vectors
         he_source, max_conc_source = self._extract_stain_vectors(image)
 
-        # Get source concentrations
-        concentrations = od_flat @ np.linalg.pinv(he_source)
+        # Get source concentrations: OD ≈ C @ H^T  =>  C = OD @ pinv(H^T)
+        concentrations = od_flat @ np.linalg.pinv(he_source.T)
 
         # Normalize concentrations to reference range
         max_conc_source = np.maximum(max_conc_source, 1e-6)
@@ -258,7 +258,7 @@ class CellSegmenter:
         sum_background = 0.0
         weight_background = 0
         max_variance = 0.0
-        best_threshold = 0
+        best_thresholds: list[int] = [0]
 
         for t in range(256):
             weight_background += histogram[t]
@@ -278,10 +278,14 @@ class CellSegmenter:
                 weight_background * weight_foreground * (mean_background - mean_foreground) ** 2
             )
 
-            if variance > max_variance:
+            if variance > max_variance + 1e-9:
                 max_variance = variance
-                best_threshold = t
+                best_thresholds = [t]
+            elif abs(variance - max_variance) <= 1e-9 and max_variance > 0:
+                best_thresholds.append(t)
 
+        # Midpoint of optimal plateau handles bimodal images cleanly (e.g., values at {50, 200})
+        best_threshold = int(round(sum(best_thresholds) / len(best_thresholds)))
         logger.debug("Otsu threshold: %d", best_threshold)
         return best_threshold
 

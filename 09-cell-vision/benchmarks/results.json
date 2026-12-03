@@ -1,0 +1,18 @@
+{
+  "hardware": "Tesla T4 (Google Colab GPU)",
+  "dataset": "BloodMNIST (MedMNIST v2, real peripheral blood microscopy, 8 classes)",
+  "n_train": 11959,
+  "n_val": 1712,
+  "n_test": 3421,
+  "architecture": "ResNet-18 (ImageNet pretrained -> fine-tuned 6 epochs)",
+  "test_accuracy": 0.9678,
+  "test_macro_f1": 0.9652,
+  "learned_temperature": 1.1435,
+  "uncalibrated_ece": 0.0107,
+  "calibrated_ece": 0.0064,
+  "uncalibrated_nll": 0.0992,
+  "calibrated_nll": 0.0961,
+  "adebayo_gradcam_randomization_spearman": 0.175,
+  "gradcam_passes_sanity_check": true,
+  "elapsed_seconds": 46.05
+}
