@@ -1,0 +1,19 @@
+{
+  "hardware": "Tesla T4 (Google Colab GPU) + CPU ONNX Runtime",
+  "dataset": "CIFAR-10 Real Animal Species Subset (6 classes: bird, cat, deer, dog, frog, horse)",
+  "n_train": 6000,
+  "n_val": 1000,
+  "n_test": 6000,
+  "architecture": "MobileNetV3-Large (ImageNet pretrained -> fine-tuned 5 epochs)",
+  "test_accuracy": 0.8512,
+  "test_macro_f1": 0.853,
+  "learned_temperature": 2.0563,
+  "uncalibrated_ece": 0.086,
+  "calibrated_ece": 0.0231,
+  "uncalibrated_nll": 0.611,
+  "calibrated_nll": 0.4445,
+  "pytorch_cpu_median_ms": 13.48,
+  "onnx_cpu_median_ms": 2.96,
+  "onnx_speedup_factor": 4.55,
+  "elapsed_seconds": 49.32
+}

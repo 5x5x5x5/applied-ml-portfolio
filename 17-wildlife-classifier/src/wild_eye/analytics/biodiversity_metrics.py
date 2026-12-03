@@ -556,3 +556,18 @@ def _get_species_counts(sightings: list[Sighting]) -> dict[str, int]:
         if s.species not in ("empty", "human"):
             counts[s.species] = counts.get(s.species, 0) + 1
     return counts
+
+
+def compute_chao1_richness(sightings: list[Sighting]) -> float:
+    """Bias-corrected Chao1 asymptotic species richness estimator (Chao 1984/2005).
+
+    Estimates total richness including unobserved rare species from singletons (f1)
+    and doubletons (f2): S_Chao1 = S_obs + f1 * (f1 - 1) / (2 * (f2 + 1)).
+    """
+    counts = _get_species_counts(sightings)
+    s_obs = len(counts)
+    if s_obs == 0:
+        return 0.0
+    f1 = sum(1 for c in counts.values() if c == 1)
+    f2 = sum(1 for c in counts.values() if c == 2)
+    return float(s_obs + (f1 * max(f1 - 1, 0)) / (2.0 * (f2 + 1)))

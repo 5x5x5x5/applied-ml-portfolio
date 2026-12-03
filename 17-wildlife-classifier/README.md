@@ -111,6 +111,18 @@ pytest tests/ -v -m "not slow"  # Skip slow tests (ONNX export)
 - **Relative Abundance Index (RAI)**: Detections per 100 trap-nights
 - **Diel Activity Patterns**: Time-of-day detection distributions (diurnal/nocturnal/crepuscular)
 - **Species Co-occurrence**: Positive/negative interspecific associations
+- **Chao1 Richness Estimator**: Bias-corrected asymptotic species richness (`compute_chao1_richness`) accounting for rare singletons ($f_1$) and doubletons ($f_2$)
+
+## Verified GPU & Edge ONNX Benchmarks
+
+Evaluated MobileNetV3-Large on the 6-class real animal species subset of CIFAR-10 (`6,000` train / `1,000` val / `6,000` test) on Tesla T4 GPU + CPU ONNX Runtime (`benchmarks/results.json`):
+
+| Metric | Result |
+|---|---|
+| Test Accuracy / Macro-F1 (5 epochs) | **85.12% / 0.8530** |
+| Expected Calibration Error (Uncalibrated → Calibrated, $T=2.06$) | **`0.0860` → `0.0231`** (`3.7×` reduction) |
+| Negative Log-Likelihood (Uncalibrated → Calibrated) | `0.6110` → `0.4445` |
+| CPU Inference Latency (PyTorch → ONNX Runtime) | **`13.48 ms` → `2.96 ms` (`4.55×` speedup)** |
 
 ## Docker Deployment
 
