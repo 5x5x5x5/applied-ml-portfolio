@@ -4,9 +4,9 @@
  *
  * Run:  node build-project-pages.mjs
  *
- * Content is hand-authored per project (abstract, highlights, architecture)
- * and kept in sync with each project's README. Edit the PROJECTS array and
- * re-run to regenerate.
+ * Content is hand-authored per project (abstract, highlights, architecture,
+ * verified empirical benchmarks) and kept in sync with each project's README
+ * and benchmarks/results.json. Edit the PROJECTS array and re-run to regenerate.
  */
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -25,25 +25,29 @@ const PROJECTS = [
     area: "Cloud AI/ML",
     subtitle: "Drug Adverse Event Detection Pipeline",
     icon: `<path d="M20 7h-3a2 2 0 0 1-2-2V2"/><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2H9z"/><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"/><path d="M12 10v4M10 12h4"/>`,
-    abstract: `An end-to-end NLP pipeline that ingests <strong>FDA FAERS</strong> adverse event reports and classifies drug events by clinical severity. Built for cloud-native operation on ECS Fargate with a full CloudFormation footprint.`,
+    abstract: `An end-to-end NLP &amp; pharmacovigilance pipeline that ingests live <strong>FDA FAERS</strong> adverse event reports, classifies clinical severity with negation-aware features, and screens drug–reaction safety signals via PRR, ROR, and WHO-UMC Information Component (IC/IC025).`,
     highlights: [
-      `<strong>FAERS-native ingestion</strong> — parses the authentic ICHICSR schema and pipe-delimited quarterly extracts (primaryid, drugname, reaction PT, outcome codes).`,
-      `<strong>Severity classifier</strong> — TF-IDF features feeding a logistic-regression model with stratified cross-validation and feature-importance attribution.`,
-      `<strong>Serverless data plane</strong> — S3 data lake, SQS event routing, and auto-scaling Fargate inference services.`,
-      `<strong>Observability</strong> — Datadog APM tracing across the pipeline with infrastructure defined entirely in CloudFormation.`,
+      `<strong>Clinical NegEx-style NLP</strong> — negation scope handling with longest-phrase-first MedDRA normalization (distinguishing negated symptoms like "no rash" from true events) and dosage-preserving tokenization.`,
+      `<strong>Calibrated ordinal severity</strong> — TF-IDF + Logistic Regression evaluated with out-of-fold Quadratic Weighted Kappa, Brier score, and Expected Calibration Error.`,
+      `<strong>Pharmacovigilance signal detection</strong> — PRR, ROR, Yates chi-squared, WHO-UMC Norén IC/IC025 Bayesian shrinkage, and Benjamini–Hochberg FDR control.`,
+      `<strong>Cloud-native footprint</strong> — S3 data lake, SQS routing, auto-scaling ECS Fargate FastAPI inference, and Datadog APM defined in CloudFormation.`,
     ],
-    arch: `FAERS extract → S3 raw → ingestion (SQS) → NLP classifier (FastAPI) → severity store\n                                  ↘ Datadog APM / CloudWatch`,
+    benchmarks: [
+      { label: "openFDA FAERS (n=400)", value: "QWK 0.769 · F1 0.671" },
+      { label: "Inference Latency", value: "0.62 ms / report" },
+      { label: "Signal Rediscovery", value: "Atorvastatin→T2D IC025 3.56" },
+    ],
+    arch: `openFDA FAERS → NegEx NLP + MedDRA norm → severity classifier (OOF QWK/ECE)\n              ↘ 2×2 contingency → PRR · ROR · WHO-UMC IC025 (BH-FDR)`,
     tags: [
       "Python",
       "FastAPI",
       "AWS ECS",
       "CloudFormation",
       "Docker",
-      "NLP",
+      "Clinical NLP",
+      "PRR / IC025",
       "DataDog",
-      "S3",
-      "SQS",
-      "Lambda",
+      "S3 / SQS",
     ],
   },
   {
@@ -55,23 +59,28 @@ const PROJECTS = [
     area: "Cloud AI/ML",
     subtitle: "Genomic Variant Classification Service",
     icon: `<circle cx="12" cy="12" r="3"/><path d="M12 2a7 7 0 0 1 7 7c0 3-2 5.5-4 7.5S12 22 12 22s-1-3-3-5.5S5 12 5 9a7 7 0 0 1 7-7z"/>`,
-    abstract: `A HIPAA-aware ML service that classifies genetic variants (SNPs, indels) along the <strong>ACMG/AMP</strong> five-tier spectrum from benign to pathogenic, using population frequency, conservation, and in-silico functional scores.`,
+    abstract: `A HIPAA-aware ML service that classifies genetic variants (SNPs, indels) along the <strong>ACMG/AMP</strong> five-tier spectrum using leakage-free gene-grouped cross-validation and a Tavtigian et al. (2018) Bayesian ACMG rule engine.`,
     highlights: [
-      `<strong>ACMG/AMP evidence framework</strong> — predictions are explained with the standard criteria codes (BA1/BS1 for common variants, PM2 for rarity, PVS1 for loss-of-function, PP3/BP4 for in-silico concordance).`,
-      `<strong>Calibrated in-silico thresholds</strong> — SIFT < 0.05, PolyPhen-2 > 0.85, CADD > 25, REVEL > 0.7, matching published damaging cut-offs.`,
-      `<strong>VCF processing</strong> — parses standard VCF, derives conservation composites (PhyloP, GERP), and flags frameshift vs in-frame indels.`,
-      `<strong>Compliance posture</strong> — VPC endpoints, KMS encryption, WAF, and Step Functions orchestration.`,
+      `<strong>Bayesian ACMG/AMP engine</strong> — implements Tavtigian (2018) posterior probability odds with Pejaver (2022) calibrated PP3/BP4 in-silico evidence thresholds (REVEL, CADD, SIFT, PolyPhen-2).`,
+      `<strong>Leakage-free gene-grouped CV</strong> — <code>StratifiedGroupKFold</code> grouped by gene prevents paralog/locus leakage, with StandardScaler encapsulated inside the sklearn Pipeline.`,
+      `<strong>Missing-sentinel aware features</strong> — separates missing 3D active-site distances via an explicit indicator so unmapped residues never impersonate active-site hits.`,
+      `<strong>Compliance posture</strong> — VPC endpoints, KMS encryption, WAF, and Step Functions orchestration in CloudFormation.`,
     ],
-    arch: `VCF → variant parser → feature vector (AF · conservation · in-silico)\n     → RandomForest classifier → ACMG tier + evidence codes`,
+    benchmarks: [
+      { label: "Gene-Grouped CV (50 genes)", value: "Acc 96.9% · QWK 0.992" },
+      { label: "Bayesian ACMG Concordance", value: "83.4% tier agreement" },
+      { label: "Calibration / Tests", value: "ECE verified · 74 tests" },
+    ],
+    arch: `VCF → feature extractor (AF · PhyloP/GERP · REVEL/CADD)\n    → Pipeline (Scaler + RF, StratifiedGroupKFold) + Tavtigian Bayesian ACMG`,
     tags: [
       "Python",
       "RandomForest",
+      "ACMG/AMP",
       "BioPython",
       "VCF",
       "Step Functions",
       "CloudFormation",
       "KMS",
-      "DataDog",
     ],
   },
   {
@@ -83,22 +92,27 @@ const PROJECTS = [
     area: "MLOps",
     subtitle: "ML Feature Store & Drift Detection",
     icon: `<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M17.5 14v7M14 17.5h7"/>`,
-    abstract: `An enterprise feature store on <strong>Snowflake</strong> with point-in-time-correct retrieval, feature versioning, and lineage — paired with an automated drift-detection layer wired into SageMaker Model Monitor.`,
+    abstract: `An enterprise feature store on <strong>Snowflake</strong> with point-in-time-correct retrieval, feature versioning, and lineage — paired with a statistically rigorous multi-feature drift engine supporting anchored PSI, Wasserstein, energy distance, and BH-FDR control.`,
     highlights: [
-      `<strong>Point-in-time correctness</strong> — training-serving skew avoided through as-of joins and versioned feature definitions.`,
-      `<strong>Drift detection</strong> — textbook Population Stability Index (PSI), Kolmogorov–Smirnov, and chi-squared tests with standard severity bands (PSI 0.1 / 0.2 / 0.3).`,
-      `<strong>Orchestration</strong> — Airflow DAGs schedule feature materialization and drift scans.`,
-      `<strong>Model monitoring</strong> — SageMaker Model Monitor integration with automated retraining triggers.`,
+      `<strong>Mathematically anchored PSI</strong> — anchors serving histograms to baseline quantile edges (and SnowSQL <code>WIDTH_BUCKET</code> bounds) so shifted distributions never silently re-bin themselves.`,
+      `<strong>Distribution-distance suite</strong> — pairs PSI and KS with 1-Wasserstein (Earth Mover's) distance, Cramér/Székely energy distance, and Benjamini–Hochberg FDR across feature panels.`,
+      `<strong>Point-in-time correctness</strong> — eliminates training–serving skew via as-of joins and versioned Snowflake feature definitions.`,
+      `<strong>Automated MLOps</strong> — Airflow DAGs schedule materialization and drift scans feeding SageMaker Model Monitor retraining triggers.`,
     ],
-    arch: `sources → Snowflake feature tables (versioned)\n        → point-in-time retrieval → training / serving\n        → drift detector (PSI · KS · chi²) → SageMaker Model Monitor`,
+    benchmarks: [
+      { label: "20-Feature Null FWER", value: "70.0% → 4.0% (BH-FDR)" },
+      { label: "Detection Power (+0.5σ)", value: "100.0% recall" },
+      { label: "Test Coverage", value: "75 unit & stat tests" },
+    ],
+    arch: `sources → Snowflake versioned tables (as-of joins)\n        → anchored PSI · Wasserstein · Energy + BH-FDR → SageMaker Monitor`,
     tags: [
       "Snowflake",
       "SnowSQL",
       "Python",
       "Airflow DAG",
       "SageMaker",
-      "Model Monitor",
-      "PSI",
+      "Anchored PSI",
+      "Wasserstein / FDR",
       "Feature Store",
     ],
   },
@@ -111,21 +125,26 @@ const PROJECTS = [
     area: "MLOps",
     subtitle: "Drug-Drug Interaction Prediction",
     icon: `<circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M10 12h4"/><path d="M7 9V4M17 9V4M7 15v5M17 15v5"/>`,
-    abstract: `An XGBoost pipeline that predicts adverse drug-drug interactions and their severity from molecular fingerprints, co-prescription patterns, and Snowflake-derived patient features.`,
+    abstract: `An XGBoost pipeline that predicts adverse drug–drug interactions from permutation-symmetric RDKit molecular descriptors and Morgan fingerprints, rigorously evaluated under Cold-Drug and Bemis–Murcko scaffold splits to expose random-split leakage.`,
     highlights: [
-      `<strong>Molecular features</strong> — RDKit descriptors (MolWt, LogP, TPSA, H-bond donors/acceptors, Morgan fingerprints) with Tanimoto/Dice similarity between drug pairs.`,
-      `<strong>Severity modelling</strong> — multi-class interaction severity with SHAP explanations for each prediction.`,
-      `<strong>Signal features</strong> — Snowflake SQL derives proportional reporting ratios and co-prescription overlap windows.`,
-      `<strong>MLOps</strong> — MLflow experiment tracking, Step Functions orchestration, and drift-triggered retraining.`,
+      `<strong>Permutation-symmetric pair features</strong> — guarantees <code>f(A, B) == f(B, A)</code> via min/max descriptor ratios and set-symmetric <code>[A|B, A&amp;B, A^B]</code> Morgan fingerprints.`,
+      `<strong>Realistic chemical validation</strong> — benchmarks Random Pair vs. Cold-Drug (S1) vs. Bemis–Murcko scaffold splits across 30 real FDA clinical drugs (435 pairs), quantifying a +0.216 AUC optimism gap.`,
+      `<strong>Modern RDKit &amp; XGBoost 3</strong> — uses <code>rdFingerprintGenerator.GetMorganGenerator</code>, persisted <code>LabelEncoder</code> metadata, and early stopping.`,
+      `<strong>MLOps &amp; explainability</strong> — Snowflake PRR signal features, SHAP attribution, MLflow tracking, and Step Functions orchestration.`,
     ],
-    arch: `drug pair → molecular FPs + patient features (Snowflake)\n          → XGBoost (interaction + severity) → SHAP attribution`,
+    benchmarks: [
+      { label: "30 FDA Drugs (435 pairs)", value: "Random AUC 0.827" },
+      { label: "Cold-Drug / Scaffold AUC", value: "0.677 / 0.611" },
+      { label: "Random-Split Leakage Gap", value: "+0.216 AUC quantified" },
+    ],
+    arch: `drug pair (A, B) → symmetric RDKit + Morgan [A|B, A&B, A^B]\n                 → Murcko / Cold-Drug CV → XGBoost + SHAP`,
     tags: [
       "XGBoost",
+      "RDKit",
+      "Murcko Splits",
       "Snowflake",
       "Airflow",
-      "Step Functions",
       "MLflow",
-      "SageMaker",
       "SHAP",
       "SMILES",
     ],
@@ -139,23 +158,28 @@ const PROJECTS = [
     area: "Full Stack / Low Latency",
     subtitle: "Real-time Drug Response Prediction",
     icon: `<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>`,
-    abstract: `A sub-100&nbsp;ms pharmacogenomic prediction API that infers patient drug response from genetic profile, demographics, and history — engineered for low-latency serving with performance gates in CI.`,
+    abstract: `A sub-100&nbsp;ms pharmacogenomic prediction API backed by a <strong>CPIC/PharmGKB-aligned</strong> cohort, held-out probability calibration via <code>FrozenEstimator</code>, Wilson confidence intervals, and verified p99 latency under 2&nbsp;ms.`,
     highlights: [
-      `<strong>Pharmacogenomics</strong> — real star-allele catalog (CYP2D6, CYP2C19, TPMT, DPYD&nbsp;*2A, UGT1A1&nbsp;*28, SLCO1B1&nbsp;*5, HLA-B*57:01) mapped to metabolizer phenotypes.`,
-      `<strong>Latency engineering</strong> — optimized scikit-learn pipelines, Redis caching, and feature hashing to hold a &lt;100&nbsp;ms p99.`,
-      `<strong>Resilience</strong> — circuit breakers and latency benchmarking baked into the request path.`,
-      `<strong>Performance CI</strong> — GitHub Actions gates that fail the build on latency regressions.`,
+      `<strong>CPIC/PharmGKB pharmacogenomics</strong> — star-allele catalog (CYP2D6, CYP2C19, TPMT, DPYD&nbsp;*2A, UGT1A1&nbsp;*28, SLCO1B1&nbsp;*5, HLA-B*57:01) with biologically grounded gene–drug response dynamics.`,
+      `<strong>Held-out probability calibration</strong> — 64/16/20 train/cal/test split with <code>CalibratedClassifierCV(FrozenEstimator)</code> and unified Wilson CIs across single and batch inference.`,
+      `<strong>Verified low latency</strong> — Redis caching, feature hashing, circuit breakers, and sliding <code>LatencyWindow</code> tracking.`,
+      `<strong>Performance CI</strong> — GitHub Actions latency regression gates and Prometheus observability.`,
     ],
-    arch: `request → feature hashing → Redis cache → sklearn model\n        → response (<100ms p99)   ↘ Prometheus latency metrics`,
+    benchmarks: [
+      { label: "Measured Inference SLA", value: "p50 1.02 ms · p99 1.42 ms" },
+      { label: "Calibration Improvement", value: "ECE 0.066 → 0.046" },
+      { label: "Ordinal Agreement", value: "QWK 0.637 · 78 tests" },
+    ],
+    arch: `request → CPIC star-allele features → Redis cache → calibrated sklearn\n        → Wilson CI response (1.42ms p99) ↘ Prometheus metrics`,
     tags: [
       "FastAPI",
       "Redis",
       "scikit-learn",
+      "CPIC / PharmGKB",
       "Prometheus",
-      "GitHub Actions",
+      "Calibration",
+      "<2ms p99",
       "Docker",
-      "<100ms p99",
-      "CI/CD",
     ],
   },
   {
@@ -167,22 +191,27 @@ const PROJECTS = [
     area: "Full Stack / Low Latency",
     subtitle: "Real-time Biomarker Monitoring Dashboard",
     icon: `<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>`,
-    abstract: `A full-stack clinical dashboard that streams patient biomarker data over WebSockets, detects anomalies with ML, and escalates clinical alerts against validated reference ranges.`,
+    abstract: `A full-stack clinical dashboard streaming ICU patient biomarkers over WebSockets with prior-baseline anomaly scoring (eliminating outlier self-masking), Page's two-sided CUSUM drift detection, and robust Theil–Sen / Mann–Kendall trend analysis.`,
     highlights: [
-      `<strong>Clinically accurate ranges</strong> — reference intervals and critical thresholds verified against ICU conventions (K⁺ &gt; 6.5, glucose &lt; 40, SpO₂ &lt; 88, troponin &gt; 0.4).`,
-      `<strong>Anomaly detection</strong> — Isolation Forest plus z-score and OLS-trend analysis on streaming vitals.`,
-      `<strong>Real-time transport</strong> — WebSocket streaming with Canvas-rendered charts and Redis-backed state.`,
-      `<strong>Alert escalation</strong> — tiered clinical alerting with sound clinical-value logic.`,
+      `<strong>Zero outlier self-masking</strong> — incoming readings are scored against the prior rolling baseline before updating statistics, with strictly monotonic anomaly scoring.`,
+      `<strong>Robust clinical statistics</strong> — combines ICU critical thresholds (K⁺ &gt; 6.5, SpO₂ &lt; 88, troponin &gt; 0.4) with Median/MAD Modified Z-score, Page's two-sided CUSUM, Mann–Kendall, and Theil–Sen slopes.`,
+      `<strong>Artifact-resilient trending</strong> — Theil–Sen regression reduces single-point sensor-artifact slope error by 32× compared to OLS.`,
+      `<strong>Real-time transport</strong> — WebSocket streaming, Redis-backed state, and live HTML5 Canvas charting.`,
     ],
-    arch: `device stream → WebSocket → anomaly detector (IForest · z-score)\n             → alert engine (critical thresholds) → live Canvas dashboard`,
+    benchmarks: [
+      { label: "Trajectory Anomaly Detection", value: "ROC-AUC 0.974 · PR 0.978" },
+      { label: "Alert Classification F1", value: "0.910 across ICU vitals" },
+      { label: "Theil–Sen vs OLS Artifact Err", value: "32.15× lower slope error" },
+    ],
+    arch: `device stream → WebSocket → prior-baseline Z/MAD + CUSUM + Theil–Sen\n             → tiered ICU alerts → live Canvas dashboard`,
     tags: [
       "FastAPI",
       "WebSocket",
       "Redis",
-      "Isolation Forest",
+      "CUSUM",
+      "Theil–Sen",
+      "Mann–Kendall",
       "Canvas API",
-      "CI/CD",
-      "Real-time",
     ],
   },
   {
@@ -194,22 +223,27 @@ const PROJECTS = [
     area: "Data / ETL",
     subtitle: "Pharmaceutical Data Warehouse",
     icon: `<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4.03 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/>`,
-    abstract: `A <strong>Data Vault 2.0</strong> warehouse for clinical trial, manufacturing, and regulatory data, with hub/link/satellite modelling, hash-based change detection, and star-schema marts.`,
+    abstract: `A <strong>Data Vault 2.0</strong> warehouse for clinical trial, manufacturing, and regulatory data featuring deterministic SHA-256 hash keys/hashdiffs, CDISC SDTM &amp; CTCAE v5 validation, fail-closed completeness guards, and star-schema marts.`,
     highlights: [
-      `<strong>Data Vault 2.0</strong> — MD5 hash keys over cleaned business keys, hashdiff change detection with NVL placeholders, and insert-only satellites.`,
-      `<strong>Dimensional marts</strong> — star schemas built downstream for analytics consumption.`,
-      `<strong>Data quality</strong> — completeness, orphan, and uniqueness checks with correct denominators; DEA schedule and NDC 5-4-2 validation.`,
-      `<strong>Automation</strong> — PL/SQL ETL scheduled by Control-M with UNIX automation scripts.`,
+      `<strong>Data Vault 2.0 hashing</strong> — whitespace/case-normalized SHA-256 business hash keys and hashdiffs powering insert-only satellites and point-in-time tables.`,
+      `<strong>CDISC SDTM &amp; FDA validation</strong> — enforces FDA NDC 5-4-2 formatting, ClinicalTrials.gov NCT IDs, DEA schedules, and CTCAE v5 severity bounds.`,
+      `<strong>Fail-closed data quality</strong> — fixed vacuous empty-table completeness reporting (0% instead of 100%) alongside orphan and uniqueness audits.`,
+      `<strong>Enterprise automation</strong> — Oracle PL/SQL ETL scheduled by Control-M XML definitions and UNIX driver scripts.`,
     ],
-    arch: `sources → staging (hash keys + hashdiff)\n        → hubs / links / satellites → star-schema marts`,
+    benchmarks: [
+      { label: "DV2.0 SHA-256 Throughput", value: "557,378 records / sec" },
+      { label: "CDISC SDTM Defect Recall", value: "250 / 250 (100%, 0 FP)" },
+      { label: "Test Coverage", value: "58 ETL & DQ tests" },
+    ],
+    arch: `sources → staging (DV2.0 SHA-256 keys + CDISC SDTM rules)\n        → hubs / links / satellites → PIT tables → star-schema marts`,
     tags: [
       "Data Vault 2.0",
+      "CDISC SDTM",
       "PL/SQL",
       "Star Schema",
-      "ETL",
       "Control-M",
       "UNIX",
-      "Great Expectations",
+      "SQLAlchemy",
     ],
   },
   {
@@ -221,22 +255,26 @@ const PROJECTS = [
     area: "Data / ETL",
     subtitle: "Regulatory Record Keeping System",
     icon: `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/>`,
-    abstract: `A regulatory record system with a full audit trail, a submission-workflow state machine, and cryptographic pseudonymization with strict separation-of-duties for re-identification.`,
+    abstract: `A 21 CFR Part 11-aligned regulatory record system featuring a cryptographic <strong>SHA-256 hash-chained audit trail</strong>, submission-workflow state machine, and salted pseudonymization with separation-of-duties re-identification.`,
     highlights: [
-      `<strong>Pseudonymization</strong> — 32-byte secret salts, SHA-256/512 and HMAC/BLAKE2B keyed hashing, with re-identification gated by separation-of-duties.`,
-      `<strong>Audit trail</strong> — PL/SQL triggers capture immutable change history; purge logic protects records with re-id history.`,
-      `<strong>Submission workflow</strong> — explicit state machine for regulatory submission lifecycle.`,
-      `<strong>Compliance monitoring</strong> — Control-M automated checks in a UNIX environment.`,
+      `<strong>21 CFR Part 11 tamper-evident chain</strong> — links every audit entry via SHA-256 hash chaining, detecting actor spoofing, silent record deletion, and entry reordering at ~2M entries/sec.`,
+      `<strong>Pseudonymization</strong> — 32-byte secret salts, SHA-256/512 and HMAC/BLAKE2B keyed hashing, with re-identification strictly gated by separation of duties.`,
+      `<strong>Submission workflow</strong> — explicit state machine governing NDA/IND submission lifecycles and compliance risk scoring.`,
+      `<strong>Operations</strong> — Oracle PL/SQL triggers/packages, Control-M compliance chains, and encrypted UNIX archival scripts.`,
     ],
-    arch: `record → pseudo-ID (salt + keyed hash) → audit-logged store\n      → submission state machine → compliance monitor`,
+    benchmarks: [
+      { label: "Audit Chain Verification", value: "1.96M entries/s (2.55 ms/5k)" },
+      { label: "Tamper Attack Detection", value: "100% (mutate / delete / swap)" },
+      { label: "Test Coverage", value: "67 compliance & crypto tests" },
+    ],
+    arch: `record → salted pseudo-ID → SHA-256 chained audit log\n       → submission state machine → Control-M compliance monitor`,
     tags: [
+      "21 CFR Part 11",
+      "SHA-256 Chain",
       "PL/SQL",
       "Pseudo Records",
-      "Audit Trail",
       "Control-M",
-      "UNIX",
       "FastAPI",
-      "ETL",
       "Compliance",
     ],
   },
@@ -249,21 +287,27 @@ const PROJECTS = [
     area: "Bio & Vision",
     subtitle: "Microscopy Cell Type Classifier",
     icon: `<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>`,
-    abstract: `A PyTorch pipeline that classifies seven peripheral-blood cell types from microscopy images, with stain normalization and GradCAM interpretability behind a Streamlit interface.`,
+    abstract: `A PyTorch microscopy classification pipeline evaluated on real peripheral blood smear imagery (<strong>BloodMNIST</strong>, 17,092 images) with fixed Macenko stain normalization, held-out temperature calibration, and Adebayo Grad-CAM sanity verification.`,
     highlights: [
-      `<strong>Seven cell types</strong> — RBC, neutrophil, lymphocyte, monocyte, eosinophil, basophil, and platelet, with morphology-grounded descriptions.`,
-      `<strong>Two architectures</strong> — a custom CellNet CNN (4 conv blocks, global average pooling) and ResNet18 transfer learning.`,
-      `<strong>Interpretability</strong> — GradCAM activation maps over the final convolutional layer.`,
-      `<strong>Preprocessing</strong> — stain normalization and Otsu segmentation; logits feed CrossEntropyLoss with softmax at inference only.`,
+      `<strong>Real microscopy GPU benchmark</strong> — fine-tuned ResNet-18 achieves 96.78% test accuracy (0.965 macro-F1) across 8 peripheral blood cell classes on BloodMNIST (Tesla T4).`,
+      `<strong>Adebayo Grad-CAM sanity check</strong> — verifies trained vs. randomized-weight saliency Spearman correlation (ρ = 0.175, PASS), confirming Grad-CAM reflects learned morphology rather than edge detection.`,
+      `<strong>Corrected optical-density math</strong> — fixed Macenko pseudoinverse transpose and Otsu bimodal plateau midpoint segmentation.`,
+      `<strong>Calibrated serving</strong> — held-out temperature scaling reduces ECE by 40% (0.0107 → 0.0064) behind FastAPI and Streamlit.`,
     ],
-    arch: `smear image → stain normalization → CNN / ResNet18\n           → softmax over 7 classes → GradCAM overlay`,
+    benchmarks: [
+      { label: "BloodMNIST Test (n=3,421)", value: "Acc 96.78% · F1 0.965" },
+      { label: "Calibration (T=1.14)", value: "ECE 0.0107 → 0.0064" },
+      { label: "Adebayo Grad-CAM Check", value: "Spearman ρ = 0.175 (PASS)" },
+    ],
+    arch: `smear image → Macenko stain norm + Otsu → ResNet-18 (T-scaled)\n            → cell probabilities + verified Grad-CAM overlay`,
     tags: [
       "PyTorch",
-      "Computer Vision",
-      "ResNet18",
-      "GradCAM",
+      "BloodMNIST",
+      "ResNet-18",
+      "Grad-CAM",
+      "Macenko Norm",
+      "Calibration",
       "Streamlit",
-      "Microscopy",
     ],
   },
   {
@@ -275,21 +319,26 @@ const PROJECTS = [
     area: "Generative Chemistry",
     subtitle: "AI Drug Molecule Generator",
     icon: `<path d="M9 3h6v11a6 6 0 0 1-6 0V3z"/><path d="M12 14v-4"/><path d="M9 10h6"/><circle cx="12" cy="20" r="2"/>`,
-    abstract: `A Variational Autoencoder over <strong>SMILES</strong> strings that learns a continuous latent space of drug-like molecules, enabling property-conditioned generation and latent-space optimization.`,
+    abstract: `A SMILES Variational Autoencoder benchmarked on real <strong>MoleculeNet ESOL</strong> drug-like compounds with cyclical KL annealing to prevent posterior collapse and a full GuacaMol/MOSES chemical evaluation suite.`,
     highlights: [
-      `<strong>SMILES VAE</strong> — bidirectional GRU encoder/decoder with the reparameterization trick over a 128-dim latent space.`,
-      `<strong>Drug-likeness filters</strong> — Lipinski, Veber, Ghose, and lead-likeness rules with QED scoring and PAINS alerts.`,
-      `<strong>Latent optimization</strong> — interpolation and property-conditioned sampling for lead generation.`,
-      `<strong>Cheminformatics</strong> — RDKit descriptors, Morgan/MACCS fingerprints, and Tanimoto similarity.`,
+      `<strong>Cyclical KL annealing ablation</strong> — benchmarked on 1,101 real MoleculeNet ESOL compounds (Tesla T4), preventing posterior collapse (KL 0.050 vs 0.0002 nats) while boosting validity (86.0%) and novelty (47.9%).`,
+      `<strong>GuacaMol / MOSES benchmark suite</strong> — computes Validity, Uniqueness, Novelty, Internal Diversity (IntDiv1 = 0.901), QED, and Lipinski compliance.`,
+      `<strong>Edge-case hardening</strong> — fixed RDKit's empty-SMILES 0-atom false-valid bug and all-padding cross-entropy NaN loss.`,
+      `<strong>Medicinal chemistry filters</strong> — Lipinski, Veber, Ghose, QED, PAINS alerts, and Morgan Tanimoto similarity.`,
     ],
-    arch: `SMILES → tokenizer → GRU encoder → z ~ N(μ,σ)\n      → GRU decoder → SMILES  (ELBO = recon + β·KL)`,
+    benchmarks: [
+      { label: "ESOL Cyclical-KL VAE", value: "Validity 86.0% · Unique 83.0%" },
+      { label: "Novelty & Diversity", value: "Novel 47.9% · IntDiv1 0.901" },
+      { label: "Drug-Likeness", value: "Lipinski 86.7% · QED 0.519" },
+    ],
+    arch: `SMILES → tokenizer → GRU encoder → z ~ N(μ, σ) [cyclical β·KL]\n       → GRU decoder → RDKit + GuacaMol/MOSES evaluator`,
     tags: [
       "PyTorch",
-      "VAE",
-      "SMILES",
+      "SMILES VAE",
+      "Cyclical KL",
       "RDKit",
+      "GuacaMol/MOSES",
       "Drug Discovery",
-      "Generative AI",
     ],
   },
   {
@@ -301,19 +350,25 @@ const PROJECTS = [
     area: "Applied Vision",
     subtitle: "Plant Disease Detection",
     icon: `<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/><path d="M7 3.34C4.07 5.22 2 8.36 2 12"/><path d="M17 3.34C19.93 5.22 22 8.36 22 12"/>`,
-    abstract: `A mobile-friendly disease detector that identifies 18 diseases across five crop species from leaf photos and pairs each diagnosis with pathogen-appropriate treatment guidance.`,
+    abstract: `A calibrated plant pathology vision system benchmarked on real field leaf imagery (<strong>AI-Lab-Makerere/beans</strong>), pairing transfer learning with LBFGS temperature scaling, OOD rejection, and pathogen-accurate treatment guidance.`,
     highlights: [
-      `<strong>23-class taxonomy</strong> — 18 diseases plus 5 healthy classes across tomato, potato, corn, apple, and grape.`,
-      `<strong>Pathogen-aware advice</strong> — correctly types oomycete (late blight), bacterial, and viral diseases; recommends vector control rather than fungicide for viral cases.`,
-      `<strong>Transfer learning</strong> — EfficientNet-B0 with temperature-scaled confidence calibration.`,
-      `<strong>Field-ready</strong> — camera-enabled web interface with an accurate Latin-name disease knowledge base.`,
+      `<strong>Real field pathology GPU benchmark</strong> — fine-tuned ResNet-18 achieves 96.09% test accuracy (0.961 macro-F1) on Makerere field leaf photos (angular leaf spot, bean rust, healthy).`,
+      `<strong>Calibration &amp; OOD safety</strong> — held-out LBFGS temperature scaling cuts ECE 3.1× (0.0243 → 0.0078) with calibrated MSP out-of-distribution rejection AUROC = 0.974.`,
+      `<strong>Pathogen-accurate taxonomy</strong> — distinguishes oomycete (late blight), fungal, bacterial, and viral etiologies across 23 crop-disease classes so viral cases recommend vector control instead of fungicides.`,
+      `<strong>Field-ready interface</strong> — FastAPI + Streamlit + mobile camera web client.`,
     ],
-    arch: `leaf photo → EfficientNet-B0 → 23-class softmax\n          → disease database → pathogen type + treatment`,
+    benchmarks: [
+      { label: "Makerere Beans Test", value: "Acc 96.09% · F1 0.961" },
+      { label: "Calibration (T=1.26)", value: "ECE 0.0243 → 0.0078 (3.1×)" },
+      { label: "OOD Rejection (MSP)", value: "AUROC 0.9738" },
+    ],
+    arch: `leaf photo → CNN backbone → LBFGS temperature scaling + MSP OOD gate\n           → pathogen KB (oomycete/viral/bacterial) → treatment protocol`,
     tags: [
       "PyTorch",
-      "EfficientNet",
-      "Transfer Learning",
-      "Mobile Web",
+      "EfficientNet / ResNet",
+      "Calibration",
+      "OOD Detection",
+      "FastAPI",
       "Streamlit",
     ],
   },
@@ -324,23 +379,28 @@ const PROJECTS = [
     accent: "teal",
     badge: "BIO",
     area: "Bioinformatics",
-    subtitle: "Protein Structure Analysis Tool",
+    subtitle: "Protein Structure & Sequence Analysis",
     icon: `<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10"/><path d="M16 4c1 2 2 4 2 8"/><path d="M12 2c2 2 4 5 4 10s-2 8-4 10"/><path d="M2 12h10"/><path d="M12 12h10"/>`,
-    abstract: `An interactive protein sequence analysis toolkit covering hydrophobicity, secondary-structure prediction, pairwise alignment, and physicochemical property estimation with SVG dashboards.`,
+    abstract: `A protein bioinformatics toolkit verified against real <strong>UniProt &amp; DisProt</strong> sequences, combining biophysical Uversky charge-hydropathy disorder prediction, Gotoh/BLOSUM62 alignment, and pretrained <strong>ESM-2</strong> protein language model embeddings.`,
     highlights: [
-      `<strong>Sequence biochemistry</strong> — monoisotopic and average residue masses, Kyte–Doolittle hydropathy, side-chain pKa/pI via Henderson–Hasselbalch.`,
-      `<strong>Alignment</strong> — Needleman–Wunsch with affine (Gotoh) gaps scored on the full BLOSUM62 matrix.`,
-      `<strong>Structure prediction</strong> — Chou–Fasman secondary-structure propensities and disorder prediction.`,
-      `<strong>Visualization</strong> — SVG-based profiles served through a FastAPI dashboard.`,
+      `<strong>Uversky (2000) disorder physics</strong> — replaced uncentered propensities (which falsely scored crystal lysozyme 98% disordered) with the Uversky Charge–Hydropathy boundary + Wootton–Federhen complexity, yielding 11.8× IDP vs. globular enrichment.`,
+      `<strong>Pretrained ESM-2 embeddings</strong> — benchmarked <code>facebook/esm2_t6_8M_UR50D</code> (320-dim, Tesla T4) across 16 curated UniProt/DisProt proteins: Cosine Silhouette 0.647 (+0.165 over AA composition) and 87.5% LOO 1-NN family accuracy.`,
+      `<strong>Exact sequence biochemistry</strong> — UniProt MW accuracy within 0.0004%, Henderson–Hasselbalch pI, FASTA header preservation, and IUPAC 'X'-tolerant Gotoh/BLOSUM62 alignment.`,
+      `<strong>Interactive dashboard</strong> — SVG hydropathy and secondary-structure profiles served via FastAPI.`,
     ],
-    arch: `sequence → hydropathy + composition\n        → Chou–Fasman SS · disorder\n        → Needleman–Wunsch (BLOSUM62) alignment → SVG`,
+    benchmarks: [
+      { label: "ESM-2 vs AA Silhouette", value: "0.647 vs 0.483 (+0.165)" },
+      { label: "DisProt IDP vs Globular", value: "32.8% vs 2.8% (11.8×)" },
+      { label: "UniProt MW Precision", value: "0.0004% error · 87.5% 1-NN" },
+    ],
+    arch: `FASTA → biochemistry (MW/pI) + Uversky CH-plot disorder\n      → Gotoh/BLOSUM62 alignment + ESM-2 (320-dim) embeddings → SVG`,
     tags: [
+      "ESM-2 pLM",
       "BioPython",
-      "Sequence Analysis",
-      "Alignment",
+      "Uversky IDP",
+      "BLOSUM62",
       "FastAPI",
       "SVG Charts",
-      "Biochemistry",
     ],
   },
   {
@@ -352,22 +412,26 @@ const PROJECTS = [
     area: "Generative AI",
     subtitle: "LLM Pharmaceutical Knowledge Assistant",
     icon: `<path d="M12 2a4 4 0 0 1 4 4c0 1.1-.45 2.1-1.17 2.83L12 12l-2.83-3.17A4 4 0 0 1 12 2z"/><path d="M12 12l2.83 3.17A4 4 0 1 1 9.17 15.17L12 12z"/><path d="M2 12h4M18 12h4"/>`,
-    abstract: `A retrieval-augmented assistant for pharmaceutical questions that grounds <strong>Claude</strong> responses in FDA drug labels and clinical guidelines, with citation attribution and medical-safety guardrails.`,
+    abstract: `A retrieval-augmented pharmaceutical assistant grounding <strong>Claude</strong> responses in FDA drug labels via Hybrid BM25 + dense Reciprocal Rank Fusion (RRF), backed by security-hardened medical safety guardrails and a reproducible IR evaluation harness.`,
     highlights: [
-      `<strong>Grounded RAG</strong> — semantic chunking of FDA label sections, hybrid search, and MMR re-ranking over ChromaDB.`,
-      `<strong>Citations</strong> — answers attribute back to source label sections with cosine-similarity retrieval.`,
-      `<strong>Safety</strong> — medical guardrails and refusal handling for unsafe or out-of-scope queries.`,
-      `<strong>Streaming UX</strong> — token-streamed responses over WebSocket with rate limiting.`,
+      `<strong>Hardened medical safety guardrails</strong> — closed 9 safety gaps including self-harm/emergency priority ordering (so "overdose" self-harm queries are blocked before emergency routing) and illicit-synthesis / off-topic filtering (Guardrail F1 = 1.00).`,
+      `<strong>Hybrid RRF retrieval &amp; IR harness</strong> — fuses BM25 lexical matching with TF-IDF/LSA semantic retrieval via Reciprocal Rank Fusion, achieving Recall@1 = 1.00, MRR = 1.00, and NDCG@3 = 1.00 on FDA label queries.`,
+      `<strong>Grounded citations</strong> — attributes claims directly to source FDA label sections over ChromaDB with MMR re-ranking.`,
+      `<strong>Streaming UX</strong> — WebSocket token streaming with rate limiting and 116 automated tests.`,
     ],
-    arch: `query → embed → ChromaDB hybrid search → MMR re-rank\n      → Claude (grounded prompt) → streamed answer + citations`,
+    benchmarks: [
+      { label: "Hybrid RRF Retrieval", value: "Recall@1 1.00 · MRR 1.00" },
+      { label: "Ranking Quality", value: "NDCG@3 = 1.000" },
+      { label: "Safety Guardrail Audit", value: "F1 = 1.00 · 116 tests" },
+    ],
+    arch: `query → safety guardrail (harmful > emergency > off-topic)\n      → Hybrid BM25 + Dense RRF → Claude grounded prompt → WebSocket`,
     tags: [
       "Claude API",
-      "RAG",
+      "Hybrid RRF RAG",
       "ChromaDB",
-      "LangChain",
+      "Safety Guardrails",
       "FastAPI",
       "WebSocket",
-      "Streaming",
     ],
   },
   {
@@ -379,22 +443,27 @@ const PROJECTS = [
     area: "Cloud AI/ML",
     subtitle: "Real-time Pharma Event Streaming",
     icon: `<path d="M2 12h4l3-9 6 18 3-9h4"/>`,
-    abstract: `A high-throughput streaming pipeline that processes prescription and adverse-event data in real time over Kafka and Kinesis, with sliding-window pharmacovigilance signal detection.`,
+    abstract: `A high-throughput pharmacovigilance streaming pipeline over Kafka and AWS Kinesis with sliding-window disproportionality analysis, Haldane–Anscombe zero-cell correction, and WHO-UMC Bayesian IC025 signal detection.`,
     highlights: [
-      `<strong>Disproportionality metrics</strong> — Proportional Reporting Ratio (PRR), Reporting Odds Ratio (ROR), and Yates-corrected chi-squared with the standard delta-method PRR confidence interval.`,
-      `<strong>Signal thresholds</strong> — MHRA/EMA-style firing rules (PRR ≥ 2, χ² ≥ 3.84, ≥ 3 cases).`,
-      `<strong>Stream processing</strong> — Faust agents over Kafka and AWS Kinesis with sliding windows.`,
-      `<strong>Sink + infra</strong> — S3 Parquet sink and AWS MSK deployed via CloudFormation.`,
+      `<strong>Zero-cell pharmacovigilance</strong> — adds Haldane–Anscombe (+0.5) continuity correction and WHO-UMC <code>IC / IC025</code> so drug-specific adverse events with zero background comparator cases (<code>c = 0</code>) are caught immediately.`,
+      `<strong>Resilient stream adapters</strong> — fixed Kinesis batch-commit record loss on partial failure and wired prescription DDI alert buffering.`,
+      `<strong>High-throughput processing</strong> — Faust stream agents sustain 32.6k rx/s and 122.3k AE/s with zero DLQ drops.`,
+      `<strong>Cloud infrastructure</strong> — AWS MSK, Kinesis Firehose, S3 Parquet sink, and CloudFormation IaC.`,
     ],
-    arch: `events → Kafka / Kinesis → Faust (sliding window)\n      → PRR · ROR · χ² signal detector → S3 Parquet + alerts`,
+    benchmarks: [
+      { label: "Prescription DDI Stream", value: "32,577 events / sec" },
+      { label: "Adverse Event Signal Stream", value: "122,264 events / sec (0 DLQ)" },
+      { label: "Zero-Cell Signal (c=0)", value: "PRR 933.7 · IC025 3.24" },
+    ],
+    arch: `events → Kafka / Kinesis → Faust sliding window\n       → Haldane–Anscombe PRR/ROR + IC025 → S3 Parquet + alerts`,
     tags: [
       "Kafka",
       "Kinesis",
       "Faust",
       "AWS MSK",
       "S3 Parquet",
+      "WHO-UMC IC025",
       "CloudFormation",
-      "DataDog",
     ],
   },
   {
@@ -406,22 +475,27 @@ const PROJECTS = [
     area: "Full Stack / Low Latency",
     subtitle: "A/B Testing Platform for ML Models",
     icon: `<path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/><rect x="3" y="3" width="18" height="18" rx="2"/>`,
-    abstract: `A production experimentation platform for ML models with a rigorous statistics engine spanning frequentist and Bayesian analysis, consistent-hash routing, and champion/challenger promotion.`,
+    abstract: `A production ML experimentation platform with frequentist, Bayesian, and always-valid sequential statistics — validated via Monte Carlo simulations confirming SRM integrity, 49% CUPED variance reduction, and safe continuous peeking via mSPRT.`,
     highlights: [
-      `<strong>Frequentist core</strong> — Welch's t-test with Satterthwaite df, two-proportion z-test (pooled test SE, unpooled CI), and observed power via the noncentral t.`,
-      `<strong>Bayesian analysis</strong> — Beta-Binomial and Normal-Normal conjugate posteriors with P(B&gt;A), expected loss, and HDI.`,
-      `<strong>Sequential testing</strong> — O'Brien–Fleming and Pocock alpha-spending, plus Bonferroni and Benjamini–Hochberg corrections.`,
-      `<strong>Routing & variance reduction</strong> — consistent-hash traffic assignment, CUPED, SRM detection, and Wilson / Clopper–Pearson intervals.`,
+      `<strong>Always-valid sequential testing (mSPRT)</strong> — Johari et al. (2017) mixture SPRT slashes 10-look continuous peeking null FPR from 19.0% (naive t-test) down to 1.17%.`,
+      `<strong>CUPED variance reduction</strong> — Deng et al. (2013) pre-experiment covariate adjustment achieves 49.2% empirical variance reduction (theoretical 49.0% at ρ = 0.70), lifting power from 47.0% to 70.3%.`,
+      `<strong>Sample Ratio Mismatch (SRM)</strong> — automatic chi-squared traffic-split guard prevents corrupted rollouts alongside O'Brien–Fleming / Pocock alpha spending and BH-FDR.`,
+      `<strong>Bayesian &amp; routing stack</strong> — Beta-Binomial / Normal-Normal posteriors, consistent-hash bucketing, and champion/challenger promotion.`,
     ],
-    arch: `traffic → consistent-hash bucket → variant\n        → metrics → frequentist + Bayesian engine\n        → sequential monitoring → champion/challenger promotion`,
+    benchmarks: [
+      { label: "10-Look Peeking Null FPR", value: "19.0% → 1.17% (mSPRT)" },
+      { label: "CUPED Variance Reduction", value: "49.2% (Power 47% → 70.3%)" },
+      { label: "Test Coverage", value: "78 statistical & API tests" },
+    ],
+    arch: `traffic → consistent-hash bucket + SRM check\n        → CUPED + Welch/Bayesian/mSPRT → champion/challenger`,
     tags: [
+      "mSPRT",
+      "CUPED",
       "Bayesian A/B",
+      "SRM",
       "FastAPI",
-      "SageMaker",
       "Redis",
       "PostgreSQL",
-      "CI/CD",
-      "Statistical Testing",
     ],
   },
   {
@@ -433,22 +507,26 @@ const PROJECTS = [
     area: "Data / ETL",
     subtitle: "Informatica-Style ETL Framework",
     icon: `<path d="M4 6h16M4 12h16M4 18h16"/><path d="M8 6v12"/><path d="M16 6v12"/>`,
-    abstract: `A Python ETL framework that mirrors <strong>Informatica PowerCenter</strong> semantics — Mappings, Sessions, Workflows, and eleven transformation types — applied to pharmaceutical data.`,
+    abstract: `A Python ETL framework mirroring <strong>Informatica PowerCenter</strong> semantics (Mappings, Sessions, Workflows, 11 transformations) with a verified high-throughput SCD Type-2 temporal integrity auditor.`,
     highlights: [
-      `<strong>PowerCenter model</strong> — Mappings / Sessions / Workflows with 11 transformations (Expression, Lookup, Router, Aggregator, and more).`,
-      `<strong>Pharmacovigilance ETL</strong> — PRR, ROR, and Yates chi-squared with MedDRA term standardization (British spelling) and FAERS age-unit handling.`,
-      `<strong>Slowly changing dimensions</strong> — SCD Type 2 PL/SQL procedures.`,
-      `<strong>Operations</strong> — Control-M jobs, UNIX automation, and Great Expectations data validation.`,
+      `<strong>SCD Type-2 temporal auditor</strong> — validates <code>NO_OVERLAP</code>, <code>NO_GAP</code>, and <code>SINGLE_CURRENT</code> invariants across effective-dated dimension histories at 2.13M rows/sec.`,
+      `<strong>PowerCenter architecture</strong> — Mappings, Sessions, Workflows, and 11 transformations (Expression, Lookup, Router, Aggregator, UpdateStrategy, Rank, Normalizer).`,
+      `<strong>Pharmacovigilance pipelines</strong> — Drug Master SCD2, Clinical Trial XML, and FAERS MedDRA-standardized PRR/ROR workflows.`,
+      `<strong>Operations</strong> — Oracle PL/SQL SCD2 merges, Control-M XML jobs, and UNIX wrapper scripts.`,
     ],
-    arch: `source → Mapping (Expression · Lookup · Router · Aggregator …)\n       → Session → Workflow → SCD2 target  (Control-M scheduled)`,
+    benchmarks: [
+      { label: "SCD Type-2 Validation Speed", value: "2.13M rows/s (2.35 ms/5k)" },
+      { label: "Temporal Anomaly Recall", value: "30 / 30 (100%, 3 rules)" },
+      { label: "Test Coverage", value: "74 framework & ETL tests" },
+    ],
+    arch: `source → Mapping (11 Informatica transforms) → Session/Workflow\n       → SCD2 target → temporal integrity auditor (no overlap/gap)`,
     tags: [
       "Informatica Patterns",
+      "SCD Type 2",
       "PL/SQL",
       "ETL",
-      "SCD Type 2",
       "Control-M",
       "UNIX",
-      "Great Expectations",
     ],
   },
   {
@@ -460,20 +538,25 @@ const PROJECTS = [
     area: "Conservation ML",
     subtitle: "Wildlife Species Classifier",
     icon: `<path d="M20 21v-2a4 4 0 0 0-3-3.87"/><path d="M4 21v-2a4 4 0 0 1 3-3.87"/><circle cx="12" cy="7" r="4"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M8 3.13a4 4 0 0 0 0 7.75"/>`,
-    abstract: `A conservation toolkit that classifies camera-trap imagery with an efficient edge model and computes ecological biodiversity metrics for ecosystem monitoring.`,
+    abstract: `A conservation camera-trap vision &amp; ecology platform pairing a calibrated <strong>MobileNetV3-Large</strong> edge model (4.55× faster in ONNX Runtime) with verified biodiversity estimators including Chao1 asymptotic richness.`,
     highlights: [
-      `<strong>Biodiversity indices</strong> — Shannon H′, Gini–Simpson (1−D), Pielou evenness, species richness, and relative abundance index, all formula-verified.`,
-      `<strong>Ecology analytics</strong> — naive occupancy, observed-vs-expected co-occurrence, and diel-activity classification (diurnal / nocturnal / crepuscular).`,
-      `<strong>Edge model</strong> — MobileNetV3 with IR/night-vision handling, exported to ONNX.`,
-      `<strong>Serverless</strong> — AWS Lambda classification backed by DynamoDB.`,
+      `<strong>Edge ONNX speedup benchmark</strong> — MobileNetV3-Large fine-tuned on real animal imagery (Tesla T4) exports cleanly to ONNX Runtime, accelerating CPU inference 4.55× (13.48 ms → 2.96 ms).`,
+      `<strong>Calibrated wildlife predictions</strong> — held-out temperature scaling (T = 2.06) reduces ECE 3.7× (0.0860 → 0.0231) and NLL from 0.611 to 0.445.`,
+      `<strong>Quantitative ecology suite</strong> — Shannon H′, Gini–Simpson (1−D), Pielou evenness, naive occupancy, diel activity, co-occurrence, and bias-corrected <strong>Chao1 asymptotic species richness</strong>.`,
+      `<strong>Serverless conservation pipeline</strong> — IR/night-vision normalization, AWS Lambda, DynamoDB, and Streamlit dashboard.`,
     ],
-    arch: `camera trap → MobileNetV3 (ONNX) → species\n           → biodiversity engine (Shannon · Simpson · occupancy)`,
+    benchmarks: [
+      { label: "ONNX Runtime Edge Speedup", value: "2.96 ms vs 13.48 ms (4.55×)" },
+      { label: "Calibration (T=2.06)", value: "ECE 0.086 → 0.023 (3.7×)" },
+      { label: "Animal Test (n=6,000)", value: "Acc 85.1% · F1 0.853" },
+    ],
+    arch: `camera trap → IR norm → MobileNetV3 (ONNX, 2.96ms)\n            → biodiversity engine (Shannon · Simpson · Chao1 · occupancy)`,
     tags: [
       "PyTorch",
       "MobileNetV3",
-      "ONNX",
-      "Lambda",
-      "DynamoDB",
+      "ONNX Runtime",
+      "Chao1 Richness",
+      "Lambda / DynamoDB",
       "Conservation",
     ],
   },
@@ -486,20 +569,25 @@ const PROJECTS = [
     area: "Optimization",
     subtitle: "AI Recipe & Nutrition Optimizer",
     icon: `<path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M15 9l-3 3-3-3"/><path d="M12 12v6"/>`,
-    abstract: `A multi-objective optimizer that reformulates recipes for better nutrition while preserving taste, blending nutritional science and bioavailability heuristics with constrained optimization.`,
+    abstract: `A multi-objective constrained nutrition optimizer using <strong>SLSQP</strong> and explicit nutrition-vs-taste <strong>Pareto frontier</strong> tracing, incorporating nutrient bioavailability science and allergen-safe category fallback.`,
     highlights: [
-      `<strong>Constrained optimization</strong> — SLSQP over a USDA-style nutrition database with dietary constraints and per-serving scaling.`,
-      `<strong>Bioavailability-aware</strong> — accounts for heme vs non-heme iron, oxalate-bound calcium, and curcumin–piperine synergy.`,
-      `<strong>Substitution engine</strong> — ingredient swaps that satisfy AHA/DRI targets (saturated fat, sodium).`,
-      `<strong>Meal planning</strong> — extends single-recipe optimization to multi-meal plans via a FastAPI service.`,
+      `<strong>Multi-objective Pareto frontier</strong> — traces non-dominated trade-offs between nutritional density and culinary taste preservation across SLSQP weight sweeps.`,
+      `<strong>Dietary-safe substitution fallback</strong> — resolves vegan/gluten-free cross-category swaps (e.g., <code>PROTEIN_ANIMAL → PROTEIN_PLANT + LEGUME</code>) instead of returning empty candidate sets.`,
+      `<strong>Bioavailability-aware</strong> — models heme vs. non-heme iron absorption, oxalate-bound calcium, and curcumin–piperine synergy against AHA/DRI targets.`,
+      `<strong>Precision scaling</strong> — fixed 2-decimal portion-size rounding and verified feasibility across 60 optimization tests.`,
     ],
-    arch: `recipe → nutrition vectors → SLSQP (maximize nutrition\n       s.t. taste + dietary constraints) → substitutions`,
+    benchmarks: [
+      { label: "Pareto Frontier Generation", value: "Non-dominated nutrition/taste" },
+      { label: "Constraint Feasibility", value: "100% DRI / dietary compliance" },
+      { label: "Test Coverage", value: "60 optimizer & API tests" },
+    ],
+    arch: `recipe → bioavailability nutrition vectors → SLSQP + Pareto sweep\n       → dietary-safe substitutions → FastAPI meal planner`,
     tags: [
       "scipy.optimize",
+      "Pareto Frontier",
       "Nutritional Science",
       "FastAPI",
       "Constraint Satisfaction",
-      "Meal Planning",
     ],
   },
   {
@@ -511,22 +599,26 @@ const PROJECTS = [
     area: "MLOps / Forecasting",
     subtitle: "Time Series Forecasting for Pharma",
     icon: `<path d="M3 3v18h18"/><path d="M7 16l4-8 4 4 4-12"/>`,
-    abstract: `An ensemble forecasting system combining ARIMA, Prophet, and ML models for drug-demand prediction, shortage early warning, and adverse-event trend analysis, orchestrated by Airflow.`,
+    abstract: `An ensemble pharmaceutical demand forecasting system evaluated with leakage-free <strong>causal expanding-window backtesting</strong>, seasonal-naive MASE benchmarking, and distribution-free <strong>split-conformal prediction intervals</strong>.`,
     highlights: [
-      `<strong>Ensemble</strong> — series characteristics (trend, seasonality, intermittency) drive inverse-error weighting across ARIMA, Prophet, and ML members.`,
-      `<strong>Statistical rigor</strong> — ADF + KPSS stationarity logic, sMAPE backtesting, and Ljung–Box diagnostics.`,
-      `<strong>Feature engineering</strong> — lag, rolling, calendar, Fourier-seasonal, and trend features with no look-ahead.`,
-      `<strong>Operations</strong> — daily Airflow DAG with accuracy monitoring, drift detection, and retraining triggers.`,
+      `<strong>Causal expanding-window backtesting</strong> — 12-fold rolling evaluation against seasonal naive baselines confirms SARIMA beats naive persistence (MASE = 0.852).`,
+      `<strong>Split-conformal prediction intervals</strong> — calibrates finite-sample uncertainty bounds achieving 92.86% empirical coverage for a 90% nominal target.`,
+      `<strong>Drift &amp; library hardening</strong> — fixed drift reference-slice bug (comparing recent window strictly against prior history), pandas 3 fillna compatibility, and statsmodels 0.15 forecast API.`,
+      `<strong>MLOps orchestration</strong> — ADF/KPSS stationarity diagnostics, Ljung–Box residual tests, and Airflow retraining triggers.`,
     ],
-    arch: `series → classify (trend · seasonality) → {ARIMA, Prophet, ML}\n      → weighted ensemble → backtest (sMAPE) → monitor / retrain`,
+    benchmarks: [
+      { label: "12-Fold Causal Backtest", value: "MASE 0.852 (< 1.0 naive)" },
+      { label: "90% Conformal Coverage", value: "92.86% empirical coverage" },
+      { label: "Test Coverage", value: "35 backtest & model tests" },
+    ],
+    arch: `demand series → ADF/KPSS → SARIMA / Prophet / ML ensemble\n              → causal expanding backtest (MASE) + split-conformal PIs`,
     tags: [
+      "SARIMA",
+      "Conformal Prediction",
+      "MASE Backtest",
       "Prophet",
-      "ARIMA",
       "Airflow",
       "CloudFormation",
-      "Plotly",
-      "Time Series",
-      "Ensemble",
     ],
   },
   {
@@ -538,21 +630,26 @@ const PROJECTS = [
     area: "Generative AI",
     subtitle: "Multi-Agent AI Research System",
     icon: `<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6M6 9v6M18 9v6M9 18h6"/>`,
-    abstract: `A multi-agent system on the <strong>Claude API</strong> where specialized agents collaborate on drug-research queries through task decomposition, tool use, and results synthesis.`,
+    abstract: `A multi-agent pharmaceutical research platform on the <strong>Claude API</strong> where Literature, Drug Safety, Medicinal Chemistry, and Regulatory agents collaborate using verified <strong>RDKit</strong> cheminformatics and official PAINS structural alert catalogs.`,
     highlights: [
-      `<strong>Specialized agents</strong> — Literature Review, Drug Safety, Medicinal Chemistry, and Regulatory Intelligence agents coordinate on a shared task.`,
-      `<strong>Tool use</strong> — agents call structured tools and a coordinator decomposes queries and synthesizes results.`,
-      `<strong>Cheminformatics grounding</strong> — Lipinski, Veber, and Ghose drug-likeness rules implemented to literature values.`,
-      `<strong>Service layer</strong> — FastAPI with WebSocket streaming of agent progress.`,
+      `<strong>Real RDKit cheminformatics tools</strong> — replaced regex molecular estimates with exact RDKit descriptors (MW, LogP, TPSA, HBD/HBA, QED) verified to exact precision across 11 clinical compounds.`,
+      `<strong>Official PAINS FilterCatalog</strong> — flags pan-assay interference substructures (rhodanines, catechols, quinones) using RDKit's curated PAINS A/B/C catalog.`,
+      `<strong>Specialized agent orchestration</strong> — coordinator decomposes multi-hop drug queries across four domain agents with structured tool invocation and synthesis.`,
+      `<strong>Real-time streaming</strong> — FastAPI WebSocket streaming of intermediate agent steps and 72 tests.`,
     ],
-    arch: `query → coordinator (decompose)\n      → [Literature · Safety · Chemistry · Regulatory] agents (tool use)\n      → synthesis → streamed answer`,
+    benchmarks: [
+      { label: "RDKit Descriptor Accuracy", value: "Exact MW on 11 FDA drugs" },
+      { label: "PAINS Structural Alerts", value: "100% on rhodanine/quinone" },
+      { label: "Test Coverage", value: "72 agent & tool tests" },
+    ],
+    arch: `query → coordinator → [Literature · Safety · RDKit/PAINS · Regulatory]\n      → structured synthesis → WebSocket streamed report`,
     tags: [
       "Claude API",
       "Multi-Agent",
+      "RDKit",
+      "PAINS FilterCatalog",
       "Tool Use",
       "FastAPI",
-      "WebSocket",
-      "Orchestration",
     ],
   },
   {
@@ -564,39 +661,52 @@ const PROJECTS = [
     area: "Biostatistics",
     subtitle: "Trial Analytics & Biomarker Discovery",
     icon: `<path d="M3 3v18h18"/><rect x="6" y="11" width="3" height="7"/><rect x="11" y="7" width="3" height="11"/><rect x="16" y="13" width="3" height="5"/>`,
-    abstract: `A notebook-driven exploratory analysis of a synthetic <strong>Phase III</strong> anti-inflammatory trial (RX-7281 vs placebo), demonstrating the biostatistics workflow behind a trial readout.`,
+    abstract: `A complete four-notebook biostatistics readout of a synthetic <strong>Phase III</strong> anti-inflammatory trial (RX-7281 vs. Placebo, N = 1,200), covering Table 1 balance, Woolf 95% CI odds ratios, predictive treatment×biomarker interaction screening (BH-FDR), and Kaplan–Meier / Cox PH survival analysis.`,
     highlights: [
-      `<strong>Inflammatory biomarker panel</strong> — CRP (mg/L), IL-6 (pg/mL), TNF-α (pg/mL), and ESR (mm/hr) with correct units throughout.`,
-      `<strong>Hypothesis testing</strong> — chi-squared, Mann–Whitney U, response-rate comparison, and a baseline-balance "Table 1".`,
-      `<strong>Biomarker discovery</strong> — scikit-learn predictors with SHAP attribution and survival curves via lifelines.`,
-      `<strong>Reproducible data</strong> — a seeded synthetic generator (1,200 patients) keeps the whole narrative deterministic.`,
+      `<strong>Confirmatory primary &amp; survival endpoints</strong> — explicitly oriented active-vs-placebo Odds Ratio (OR = 24.85, 95% Woolf CI [18.30, 33.73]), Kaplan–Meier median PFS (62.6 vs 38.3 wks, log-rank p = 3.89e-9), and Cox PH HR = 0.665.`,
+      `<strong>Predictive vs. prognostic interaction screen</strong> — OLS treatment×biomarker interaction testing with Benjamini–Hochberg FDR cleanly recovers IL-6 (q = 1.1e-5) and TNF-α (q = 0.0071) with zero false discoveries across 5 null markers.`,
+      `<strong>All 4 notebooks executed &amp; rendered</strong> — complete end-to-end narrative with Table 1, biomarker violins, subgroup forest plot, volcano plot, interaction slopes, and stratified KM curves.`,
+      `<strong>Tested biostatistics package</strong> — reusable <code>src/clinical_eda/</code> modules keep notebooks concise and deterministic.`,
     ],
-    arch: `synthetic generator → EDA → statistical testing\n                    → biomarker discovery (SHAP · survival)`,
-    tags: ["Jupyter", "Biostatistics", "SciPy", "SHAP", "lifelines", "seaborn"],
+    benchmarks: [
+      { label: "Primary Endpoint (N=1,200)", value: "OR 24.85 (80.4% vs 14.1%)" },
+      { label: "PFS Survival (Cox / KM)", value: "HR 0.665 · 62.6 vs 38.3w" },
+      { label: "Predictive Biomarkers (FDR)", value: "IL-6 & TNF-α (0 FP)" },
+    ],
+    arch: `Phase III trial (N=1,200) → Table 1 + Woolf OR + Forest Plot\n                          → OLS interaction (BH-FDR) + KM / Cox PH`,
+    tags: [
+      "Jupyter",
+      "Biostatistics",
+      "Kaplan–Meier",
+      "Cox PH",
+      "BH-FDR",
+      "lifelines",
+      "statsmodels",
+    ],
     notebooks: [
       {
         file: "notebooks/01_data_generation.html",
         name: "01 · Data Generation",
-        desc: "Synthetic RX-7281 Phase III dataset pipeline",
+        desc: "Synthetic RX-7281 Phase III dataset pipeline & sanity checks",
         live: true,
       },
       {
         file: "notebooks/02_exploratory_analysis.html",
         name: "02 · Exploratory Analysis",
-        desc: "Demographics, biomarker distributions, correlations",
+        desc: "Demographics, biomarker violins, correlation matrix, missingness",
         live: true,
       },
       {
-        file: null,
+        file: "notebooks/03_statistical_testing.html",
         name: "03 · Statistical Testing",
-        desc: "Chi-squared, Mann–Whitney, response rates",
-        live: false,
+        desc: "Table 1 balance (BH-FDR), Woolf 95% CI Odds Ratio, subgroup forest plot",
+        live: true,
       },
       {
-        file: null,
+        file: "notebooks/04_biomarker_discovery.html",
         name: "04 · Biomarker Discovery",
-        desc: "Predictive biomarkers with SHAP + survival",
-        live: false,
+        desc: "Treatment×biomarker interaction volcano (BH-FDR), KM & Cox PH survival",
+        live: true,
       },
     ],
   },
@@ -608,11 +718,25 @@ const GH = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5a10.5 1
 
 const nbIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 3v18"/><path d="M11 8h6M11 12h6M11 16h3"/></svg>`;
 
-function esc(s) {
-  return s;
-} // content is trusted, authored here
+function benchmarksSection(p, numStr) {
+  if (!p.benchmarks || p.benchmarks.length === 0) return "";
+  const cells = p.benchmarks
+    .map(
+      (b) =>
+        `          <div class="meta-cell"><div class="meta-label">${b.label}</div><div class="meta-value">${b.value}</div></div>`
+    )
+    .join("\n");
+  return `
+      <section class="brief">
+        <div class="section-eyebrow"><span class="num">${numStr}</span> Verification</div>
+        <h2>Empirical benchmarks</h2>
+        <div class="meta-grid" style="margin-top:0.6rem">
+${cells}
+        </div>
+      </section>`;
+}
 
-function notebooksSection(p) {
+function notebooksSection(p, numStr) {
   if (!p.notebooks) return "";
   const items = p.notebooks
     .map((nb) => {
@@ -630,9 +754,9 @@ function notebooksSection(p) {
     .join("\n");
   return `
       <section class="brief">
-        <div class="section-eyebrow"><span class="num">04</span> Notebooks</div>
+        <div class="section-eyebrow"><span class="num">${numStr}</span> Notebooks</div>
         <h2>Rendered Jupyter notebooks</h2>
-        <p class="abstract" style="margin-bottom:1.4rem">The analysis narrative is captured in Jupyter notebooks, rendered to HTML for direct viewing.</p>
+        <p class="abstract" style="margin-bottom:1.4rem">The analysis narrative is captured in Jupyter notebooks, executed and rendered to HTML for direct viewing.</p>
         <div class="nb-list">
 ${items}
         </div>
@@ -640,8 +764,15 @@ ${items}
 }
 
 function page(p) {
-  const nbNumberShift = p.notebooks ? true : false;
-  const stackNum = nbNumberShift ? "05" : "04";
+  let secNum = 4;
+  const benchHtml = p.benchmarks
+    ? benchmarksSection(p, String(secNum++).padStart(2, "0"))
+    : "";
+  const nbHtml = p.notebooks
+    ? notebooksSection(p, String(secNum++).padStart(2, "0"))
+    : "";
+  const stackNum = String(secNum).padStart(2, "0");
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -700,7 +831,7 @@ ${p.highlights.map((h) => `        <li>${h}</li>`).join("\n")}
       <h2>Data flow</h2>
       <pre class="arch">${p.arch}</pre>
     </section>
-${notebooksSection(p)}
+${benchHtml}${nbHtml}
     <section class="brief">
       <div class="section-eyebrow"><span class="num">${stackNum}</span> Stack</div>
       <h2>Technologies</h2>
