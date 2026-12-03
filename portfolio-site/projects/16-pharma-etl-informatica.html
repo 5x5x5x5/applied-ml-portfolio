@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--amber); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,77 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Informatica-Style ETL Framework</h2>
       <p class="abstract">A Python ETL framework mirroring <strong>Informatica PowerCenter</strong> semantics (Mappings, Sessions, Workflows, 11 transformations) with a verified high-throughput SCD Type-2 temporal integrity auditor.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Slowly Changing Dimension (SCD Type-2) version timeline</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 254" role="img" aria-label="SCD Type 2 effective-dated history timeline and ETL pipeline" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="728" height="128" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">1. Versioned Drug Record Timeline (No Overlaps · No Gaps · One Current Row)</text>
+    <text x="34" y="62" text-anchor="start" class="d-kicker">NDC 0071-0155</text>
+    <rect x="142" y="46" width="174" height="44" rx="6" class="d-box"/>
+  <text x="229" y="63" text-anchor="middle" class="d-title">v1 · Original Label</text>
+  <text x="229" y="81" text-anchor="middle" class="d-sub">2023-01-01 → 2024-06-30</text>
+    <rect x="318" y="46" width="188" height="44" rx="6" class="d-box"/>
+  <text x="412" y="63" text-anchor="middle" class="d-title">v2 · Strength Update</text>
+  <text x="412" y="81" text-anchor="middle" class="d-sub">2024-07-01 → 2025-11-30</text>
+    <rect x="508" y="46" width="218" height="44" rx="6" class="d-box d-box-accent"/>
+  <text x="617" y="63" text-anchor="middle" class="d-title">v3 · Active Current Row</text>
+  <text x="617" y="81" text-anchor="middle" class="d-sub">2025-12-01 → Present</text>
+    <rect x="142" y="106" width="174" height="22" rx="11" class="d-pill"/>
+  <text x="229" y="120.5" text-anchor="middle" class="d-pill-text">Integrity rule: NO_OVERLAP</text>
+    <rect x="334" y="106" width="168" height="22" rx="11" class="d-pill"/>
+  <text x="418" y="120.5" text-anchor="middle" class="d-pill-text">Integrity rule: NO_GAP</text>
+    <rect x="520" y="106" width="206" height="22" rx="11" class="d-pill d-pill-accent"/>
+  <text x="623" y="120.5" text-anchor="middle" class="d-pill-text d-accent">Integrity rule: SINGLE_CURRENT</text>
+
+    <rect x="16" y="158" width="728" height="82" rx="8" class="d-panel"/>
+  <text x="28" y="176" class="d-kicker">2. Informatica-Style Mapping Pipeline</text>
+    <rect x="34" y="186" width="118" height="40" rx="6" class="d-box"/>
+  <text x="93" y="201" text-anchor="middle" class="d-title">Source CSV/XML</text>
+  <text x="93" y="219" text-anchor="middle" class="d-sub">Supplier feeds</text>
+    <line x1="152" y1="206" x2="178" y2="206" class="d-line" marker-end="url(#arr)"/>
+    <rect x="180" y="186" width="134" height="40" rx="6" class="d-box"/>
+  <text x="247" y="201" text-anchor="middle" class="d-title">Cleanse &amp; Lookup</text>
+  <text x="247" y="219" text-anchor="middle" class="d-sub">NDC / MedDRA</text>
+    <line x1="314" y1="206" x2="340" y2="206" class="d-line" marker-end="url(#arr)"/>
+    <rect x="342" y="186" width="140" height="40" rx="6" class="d-box d-box-accent"/>
+  <text x="412" y="201" text-anchor="middle" class="d-title">Router &amp; Strategy</text>
+  <text x="412" y="219" text-anchor="middle" class="d-sub">Insert vs Update</text>
+    <line x1="482" y1="206" x2="508" y2="206" class="d-line" marker-end="url(#arr)"/>
+    <rect x="510" y="186" width="214" height="40" rx="6" class="d-box"/>
+  <text x="617" y="201" text-anchor="middle" class="d-title">SCD2 Target + Audit</text>
+  <text x="617" y="219" text-anchor="middle" class="d-sub">Control-M scheduled</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Tracking drug-master changes without overwriting history:</strong> Every attribute update closes the prior version's end date and opens a new active row—audited continuously for overlapping dates, silent gaps, or duplicate current rows.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>SCD Type-2 temporal auditor</strong> — validates <code>NO_OVERLAP</code>, <code>NO_GAP</code>, and <code>SINGLE_CURRENT</code> invariants across effective-dated dimension histories at 2.13M rows/sec.</li>
         <li><strong>PowerCenter architecture</strong> — Mappings, Sessions, Workflows, and 11 transformations (Expression, Lookup, Router, Aggregator, UpdateStrategy, Rank, Normalizer).</li>
         <li><strong>Pharmacovigilance pipelines</strong> — Drug Master SCD2, Clinical Trial XML, and FAERS MedDRA-standardized PRR/ROR workflows.</li>
         <li><strong>Operations</strong> — Oracle PL/SQL SCD2 merges, Control-M XML jobs, and UNIX wrapper scripts.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">source → Mapping (11 Informatica transforms) → Session/Workflow
-       → SCD2 target → temporal integrity auditor (no overlap/gap)</pre>
     </section>
 
       <section class="brief">

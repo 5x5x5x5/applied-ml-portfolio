@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--green); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,82 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Time Series Forecasting for Pharma</h2>
       <p class="abstract">An ensemble pharmaceutical demand forecasting system evaluated with leakage-free <strong>causal expanding-window backtesting</strong>, seasonal-naive MASE benchmarking, and distribution-free <strong>split-conformal prediction intervals</strong>.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Leak-free expanding backtests & calibrated uncertainty bands</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 252" role="img" aria-label="Causal expanding-window backtest and split-conformal forecast band" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="368" height="220" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">1. Causal Expanding-Window Backtest</text>
+    <text x="34" y="62" text-anchor="start" class="d-kicker">Fold 1</text>
+  <rect x="90" y="48" width="96" height="22" rx="3" class="d-box"/>
+  <rect x="190" y="48" width="42" height="22" rx="3" class="d-box-accent"/>
+    <text x="138" y="63" text-anchor="middle" class="d-sub">Train</text>
+    <text x="211" y="63" text-anchor="middle" class="d-pill-text d-accent">Test</text>
+
+    <text x="34" y="102" text-anchor="start" class="d-kicker">Fold 2</text>
+  <rect x="90" y="88" width="142" height="22" rx="3" class="d-box"/>
+  <rect x="236" y="88" width="42" height="22" rx="3" class="d-box-accent"/>
+    <text x="161" y="103" text-anchor="middle" class="d-sub">Train</text>
+    <text x="257" y="103" text-anchor="middle" class="d-pill-text d-accent">Test</text>
+
+    <text x="34" y="142" text-anchor="start" class="d-kicker">Fold 3</text>
+  <rect x="90" y="128" width="188" height="22" rx="3" class="d-box"/>
+  <rect x="282" y="128" width="42" height="22" rx="3" class="d-box-accent"/>
+    <text x="184" y="143" text-anchor="middle" class="d-sub">Train</text>
+    <text x="303" y="143" text-anchor="middle" class="d-pill-text d-accent">Test</text>
+
+    <text x="34" y="182" text-anchor="start" class="d-kicker">Fold k</text>
+  <rect x="90" y="168" width="234" height="22" rx="3" class="d-box"/>
+  <rect x="328" y="168" width="42" height="22" rx="3" class="d-box-accent"/>
+    <text x="207" y="183" text-anchor="middle" class="d-sub">Expanding history →</text>
+    <text x="349" y="183" text-anchor="middle" class="d-pill-text d-accent">Test</text>
+    <text x="200" y="218" text-anchor="middle" class="d-sub">Compared directly against seasonal naive baseline</text>
+
+    <rect x="400" y="16" width="344" height="220" rx="8" class="d-panel"/>
+  <text x="412" y="34" class="d-kicker">2. Forecast + Split-Conformal Band</text>
+  <line x1="426" y1="194" x2="726" y2="194" class="d-axis"/>
+  <!-- Historical line -->
+  <polyline points="432,158 468,140 504,152 540,126 576,136" fill="none" class="d-line" stroke-width="1.8"/>
+  <!-- Cutoff -->
+  <line x1="576" y1="54" x2="576" y2="194" class="d-line d-dash"/>
+  <!-- Conformal uncertainty polygon -->
+  <polygon points="576,120 626,88 676,94 720,66 720,126 676,148 626,144 576,152" class="d-fill-soft"/>
+  <!-- Point forecast -->
+  <polyline points="576,136 626,116 676,121 720,96" fill="none" class="d-line-accent" stroke-width="2"/>
+    <text x="504" y="72" text-anchor="middle" class="d-kicker">History</text>
+    <text x="650" y="72" text-anchor="middle" class="d-kicker d-accent">90% Conformal Band</text>
+    <text x="572" y="218" text-anchor="middle" class="d-sub">Distribution-free bounds for shortage alerts</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Honest demand forecasting:</strong> Each backtest fold trains strictly on past quarters before predicting ahead, and split-conformal calibration wraps every forecast in an uncertainty band that actually covers future demand at the promised rate.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Causal expanding-window backtesting</strong> — 12-fold rolling evaluation against seasonal naive baselines confirms SARIMA beats naive persistence (MASE = 0.852).</li>
         <li><strong>Split-conformal prediction intervals</strong> — calibrates finite-sample uncertainty bounds achieving 92.86% empirical coverage for a 90% nominal target.</li>
         <li><strong>Drift &amp; library hardening</strong> — fixed drift reference-slice bug (comparing recent window strictly against prior history), pandas 3 fillna compatibility, and statsmodels 0.15 forecast API.</li>
         <li><strong>MLOps orchestration</strong> — ADF/KPSS stationarity diagnostics, Ljung–Box residual tests, and Airflow retraining triggers.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">demand series → ADF/KPSS → SARIMA / Prophet / ML ensemble
-              → causal expanding backtest (MASE) + split-conformal PIs</pre>
     </section>
 
       <section class="brief">

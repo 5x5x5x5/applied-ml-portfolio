@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--magenta); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,75 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Real-time Biomarker Monitoring Dashboard</h2>
       <p class="abstract">A full-stack clinical dashboard streaming ICU patient biomarkers over WebSockets with prior-baseline anomaly scoring (eliminating outlier self-masking), Page's two-sided CUSUM drift detection, and robust Theil–Sen / Mann–Kendall trend analysis.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Separating true patient drift from sensor spikes</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 254" role="img" aria-label="Bedside vital trace showing sensor spike resilience and drift alert" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="728" height="224" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">Live Bedside Vital Trace (e.g., Heart Rate / Biomarker Stream)</text>
+  <!-- Axes -->
+  <line x1="60" y1="196" x2="716" y2="196" class="d-axis"/>
+  <line x1="60" y1="48" x2="60" y2="196" class="d-axis"/>
+    <text x="388" y="222" text-anchor="middle" class="d-sub">Streaming time window (each point scored against prior history before updating)</text>
+
+  <!-- Safe reference band -->
+  <rect x="61" y="122" width="654" height="44" class="d-fill-muted"/>
+    <text x="70" y="137" text-anchor="start" class="d-kicker">Normal reference band</text>
+
+  <!-- CUSUM alert threshold -->
+  <line x1="60" y1="90" x2="716" y2="90" class="d-line-accent d-dash"/>
+    <text x="712" y="84" text-anchor="end" class="d-sub d-accent">Alert threshold (CUSUM)</text>
+
+  <!-- Normal baseline + single spike artifact + genuine upward drift -->
+  <polyline points="72,146 116,144 160,148 204,143 248,146 286,58 326,144 374,141 424,136 476,126 528,114 580,100 632,84 684,70"
+            fill="none" class="d-line" stroke-width="1.8"/>
+
+  <!-- Spike annotation -->
+  <circle cx="286" cy="58" r="5" class="d-dot-hollow"/>
+    <rect x="216" y="36" width="140" height="20" rx="10" class="d-pill d-pill-muted"/>
+  <text x="286" y="49.5" text-anchor="middle" class="d-pill-text">Single sensor artifact</text>
+
+  <!-- OLS line fooled by spike -->
+  <line x1="72" y1="126" x2="420" y2="108" class="d-line d-dash"/>
+    <text x="350" y="102" text-anchor="start" class="d-sub">Ordinary line (skewed)</text>
+
+  <!-- Robust Theil-Sen tracking real shift -->
+  <line x1="72" y1="146" x2="374" y2="143" class="d-line-accent"/>
+  <line x1="374" y1="143" x2="684" y2="72" class="d-line-accent"/>
+    <rect x="520" y="146" width="186" height="22" rx="11" class="d-pill d-pill-accent"/>
+  <text x="613" y="160.5" text-anchor="middle" class="d-pill-text d-accent">Robust trend catches drift</text>
+  <circle cx="632" cy="84" r="5" class="d-dot"/>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Why robust statistics matter in bedside monitoring:</strong> A single loose-lead spike pulls ordinary trend lines off course. Prior-baseline scoring, median-slope regression (Theil–Sen), and cumulative-sum (CUSUM) bounds catch slow deterioration without false alarms.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Zero outlier self-masking</strong> — incoming readings are scored against the prior rolling baseline before updating statistics, with strictly monotonic anomaly scoring.</li>
         <li><strong>Robust clinical statistics</strong> — combines ICU critical thresholds (K⁺ &gt; 6.5, SpO₂ &lt; 88, troponin &gt; 0.4) with Median/MAD Modified Z-score, Page's two-sided CUSUM, Mann–Kendall, and Theil–Sen slopes.</li>
         <li><strong>Artifact-resilient trending</strong> — Theil–Sen regression reduces single-point sensor-artifact slope error by 32× compared to OLS.</li>
         <li><strong>Real-time transport</strong> — WebSocket streaming, Redis-backed state, and live HTML5 Canvas charting.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">device stream → WebSocket → prior-baseline Z/MAD + CUSUM + Theil–Sen
-             → tiered ICU alerts → live Canvas dashboard</pre>
     </section>
 
       <section class="brief">

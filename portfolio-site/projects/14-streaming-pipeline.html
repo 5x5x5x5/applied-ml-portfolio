@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--cyan); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,77 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Real-time Pharma Event Streaming</h2>
       <p class="abstract">A high-throughput pharmacovigilance streaming pipeline over Kafka and AWS Kinesis with sliding-window disproportionality analysis, Haldane–Anscombe zero-cell correction, and WHO-UMC Bayesian IC025 signal detection.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Real-time prescription & safety event streaming</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 252" role="img" aria-label="Kafka and Kinesis real-time pharmaceutical streaming architecture" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="728" height="220" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">Dual-Topic Event Streaming Topology (Kafka &amp; AWS Kinesis)</text>
+  <!-- Stream 1 -->
+    <rect x="32" y="54" width="132" height="54" rx="6" class="d-box"/>
+  <text x="98" y="76" text-anchor="middle" class="d-title">Pharmacy POS</text>
+  <text x="98" y="94" text-anchor="middle" class="d-sub">Prescription fills</text>
+    <line x1="164" y1="81" x2="202" y2="81" class="d-line" marker-end="url(#arr)"/>
+    <rect x="204" y="54" width="164" height="54" rx="6" class="d-box"/>
+  <text x="286" y="76" text-anchor="middle" class="d-title">Interaction Check</text>
+  <text x="286" y="94" text-anchor="middle" class="d-sub">Live pair lookup</text>
+    <line x1="368" y1="81" x2="412" y2="81" class="d-line" marker-end="url(#arr)"/>
+    <rect x="414" y="54" width="134" height="54" rx="6" class="d-box d-box-accent"/>
+  <text x="481" y="76" text-anchor="middle" class="d-title">Alert Stream</text>
+  <text x="481" y="94" text-anchor="middle" class="d-sub">WebSocket UI</text>
+
+  <!-- Stream 2 -->
+    <rect x="32" y="144" width="132" height="54" rx="6" class="d-box"/>
+  <text x="98" y="166" text-anchor="middle" class="d-title">Safety Reports</text>
+  <text x="98" y="184" text-anchor="middle" class="d-sub">FAERS events</text>
+    <line x1="164" y1="171" x2="202" y2="171" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <rect x="204" y="144" width="164" height="54" rx="6" class="d-box d-box-accent"/>
+  <text x="286" y="166" text-anchor="middle" class="d-title">Sliding Window</text>
+  <text x="286" y="184" text-anchor="middle" class="d-sub">Zero-cell PRR / IC025</text>
+    <line x1="368" y1="171" x2="412" y2="171" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <rect x="414" y="144" width="134" height="54" rx="6" class="d-box"/>
+  <text x="481" y="166" text-anchor="middle" class="d-title">Safety Signals</text>
+  <text x="481" y="184" text-anchor="middle" class="d-sub">Auto-escalated</text>
+
+  <!-- S3 Sink -->
+    <path d="M 548 81 L 594 116" fill="none" class="d-line" marker-end="url(#arr)"/>
+    <path d="M 548 171 L 594 136" fill="none" class="d-line" marker-end="url(#arr)"/>
+    <rect x="596" y="84" width="132" height="84" rx="6" class="d-box"/>
+  <text x="662" y="121" text-anchor="middle" class="d-title">S3 Data Lake</text>
+  <text x="662" y="139" text-anchor="middle" class="d-sub">Partitioned Parquet</text>
+    <rect x="608" y="192" width="108" height="22" rx="11" class="d-pill d-pill-muted"/>
+  <text x="662" y="206.5" text-anchor="middle" class="d-pill-text">DLQ for bad msgs</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Continuous pharmacovigilance in flight:</strong> Prescription fills and adverse-event feeds flow through Kafka/Kinesis sliding windows—catching drug interactions and rare single-drug safety spikes in real time while archiving Parquet files to S3.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Zero-cell pharmacovigilance</strong> — adds Haldane–Anscombe (+0.5) continuity correction and WHO-UMC <code>IC / IC025</code> so drug-specific adverse events with zero background comparator cases (<code>c = 0</code>) are caught immediately.</li>
         <li><strong>Resilient stream adapters</strong> — fixed Kinesis batch-commit record loss on partial failure and wired prescription DDI alert buffering.</li>
         <li><strong>High-throughput processing</strong> — Faust stream agents sustain 32.6k rx/s and 122.3k AE/s with zero DLQ drops.</li>
         <li><strong>Cloud infrastructure</strong> — AWS MSK, Kinesis Firehose, S3 Parquet sink, and CloudFormation IaC.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">events → Kafka / Kinesis → Faust sliding window
-       → Haldane–Anscombe PRR/ROR + IC025 → S3 Parquet + alerts</pre>
     </section>
 
       <section class="brief">

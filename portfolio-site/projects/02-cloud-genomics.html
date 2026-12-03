@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--cyan); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,76 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Genomic Variant Classification Service</h2>
       <p class="abstract">A HIPAA-aware ML service that classifies genetic variants (SNPs, indels) along the <strong>ACMG/AMP</strong> five-tier spectrum using leakage-free gene-grouped cross-validation and a Tavtigian et al. (2018) Bayesian ACMG rule engine.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Clinical variant classification & gene-safe validation</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 254" role="img" aria-label="Five-tier clinical variant spectrum and gene-grouped cross-validation" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="728" height="114" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">1. Clinical Pathogenicity Spectrum (ACMG / AMP Rules)</text>
+  <line x1="60" y1="74" x2="700" y2="74" class="d-axis"/>
+    <rect x="44" y="58" width="112" height="32" rx="16" class="d-pill"/>
+  <text x="100" y="77.5" text-anchor="middle" class="d-pill-text">Benign</text>
+    <rect x="176" y="58" width="126" height="32" rx="16" class="d-pill"/>
+  <text x="239" y="77.5" text-anchor="middle" class="d-pill-text">Likely Benign</text>
+    <rect x="322" y="58" width="116" height="32" rx="16" class="d-pill d-pill-muted"/>
+  <text x="380" y="77.5" text-anchor="middle" class="d-pill-text">Uncertain (VUS)</text>
+    <rect x="458" y="58" width="132" height="32" rx="16" class="d-pill"/>
+  <text x="524" y="77.5" text-anchor="middle" class="d-pill-text">Likely Pathogenic</text>
+    <rect x="610" y="58" width="116" height="32" rx="16" class="d-pill d-pill-accent"/>
+  <text x="668" y="77.5" text-anchor="middle" class="d-pill-text d-accent">Pathogenic</text>
+    <text x="100" y="110" text-anchor="middle" class="d-sub">Common in population</text>
+    <text x="380" y="110" text-anchor="middle" class="d-sub">Not enough evidence yet</text>
+    <text x="668" y="110" text-anchor="middle" class="d-sub">Rare + damaging</text>
+
+    <rect x="16" y="144" width="728" height="96" rx="8" class="d-panel"/>
+  <text x="28" y="162" class="d-kicker">2. Gene-Grouped Validation (No Gene Leakage Between Train &amp; Test)</text>
+    <rect x="34" y="176" width="130" height="46" rx="6" class="d-box"/>
+  <text x="99" y="194" text-anchor="middle" class="d-title">Gene BRCA1</text>
+  <text x="99" y="212" text-anchor="middle" class="d-sub">Train fold only</text>
+    <rect x="178" y="176" width="130" height="46" rx="6" class="d-box"/>
+  <text x="243" y="194" text-anchor="middle" class="d-title">Gene TP53</text>
+  <text x="243" y="212" text-anchor="middle" class="d-sub">Train fold only</text>
+    <rect x="322" y="176" width="130" height="46" rx="6" class="d-box"/>
+  <text x="387" y="194" text-anchor="middle" class="d-title">Gene MLH1</text>
+  <text x="387" y="212" text-anchor="middle" class="d-sub">Train fold only</text>
+  <line x1="472" y1="168" x2="472" y2="230" class="d-line d-dash"/>
+    <rect x="492" y="176" width="110" height="46" rx="6" class="d-box d-box-accent"/>
+  <text x="547" y="194" text-anchor="middle" class="d-title">Gene CFTR</text>
+  <text x="547" y="212" text-anchor="middle" class="d-sub">Held-out test</text>
+    <rect x="616" y="176" width="110" height="46" rx="6" class="d-box d-box-accent"/>
+  <text x="671" y="194" text-anchor="middle" class="d-title">Gene LDLR</text>
+  <text x="671" y="212" text-anchor="middle" class="d-sub">Held-out test</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Two safeguards for clinical genomics:</strong> Every DNA variant is placed on the five-tier medical spectrum using transparent rule codes, and model validation holds out <em>entire genes</em> at a time so the classifier cannot memorize a gene's neighborhood.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Bayesian ACMG/AMP engine</strong> — implements Tavtigian (2018) posterior probability odds with Pejaver (2022) calibrated PP3/BP4 in-silico evidence thresholds (REVEL, CADD, SIFT, PolyPhen-2).</li>
         <li><strong>Leakage-free gene-grouped CV</strong> — <code>StratifiedGroupKFold</code> grouped by gene prevents paralog/locus leakage, with StandardScaler encapsulated inside the sklearn Pipeline.</li>
         <li><strong>Missing-sentinel aware features</strong> — separates missing 3D active-site distances via an explicit indicator so unmapped residues never impersonate active-site hits.</li>
         <li><strong>Compliance posture</strong> — VPC endpoints, KMS encryption, WAF, and Step Functions orchestration in CloudFormation.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">VCF → feature extractor (AF · PhyloP/GERP · REVEL/CADD)
-    → Pipeline (Scaler + RF, StratifiedGroupKFold) + Tavtigian Bayesian ACMG</pre>
     </section>
 
       <section class="brief">

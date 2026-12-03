@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--teal); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,75 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>AI Recipe & Nutrition Optimizer</h2>
       <p class="abstract">A multi-objective constrained nutrition optimizer using <strong>SLSQP</strong> and explicit nutrition-vs-taste <strong>Pareto frontier</strong> tracing, incorporating nutrient bioavailability science and allergen-safe category fallback.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Balancing nutrition and flavor along the Pareto frontier</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 252" role="img" aria-label="Nutrition versus taste Pareto frontier and dietary constraint optimizer" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="456" height="220" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">1. Nutrition vs. Taste Trade-Off Frontier</text>
+  <line x1="64" y1="194" x2="446" y2="194" class="d-axis"/>
+  <line x1="64" y1="48" x2="64" y2="194" class="d-axis"/>
+    <text x="255" y="218" text-anchor="middle" class="d-sub">Nutritional Quality Score →</text>
+  <text x="36" y="124" text-anchor="middle" transform="rotate(-90 36 124)" class="d-sub">Taste Fidelity</text>
+
+  <!-- Pareto curve -->
+  <path d="M 118 68 Q 258 76 336 116 T 404 176" fill="none" class="d-line-accent" stroke-width="2.2"/>
+  <circle cx="136" cy="70" r="5" class="d-dot"/>
+  <circle cx="242" cy="84" r="5" class="d-dot"/>
+  <circle cx="332" cy="114" r="6" class="d-dot"/>
+  <circle cx="392" cy="164" r="5" class="d-dot"/>
+
+  <!-- Dominated points inside -->
+  <circle cx="152" cy="136" r="4" class="d-dot-muted"/>
+  <circle cx="206" cy="148" r="4" class="d-dot-muted"/>
+  <circle cx="246" cy="162" r="4" class="d-dot-muted"/>
+  <circle cx="178" cy="116" r="4" class="d-dot-muted"/>
+    <text x="200" y="178" text-anchor="middle" class="d-sub">Sub-optimal recipes</text>
+    <rect x="260" y="52" width="168" height="22" rx="11" class="d-pill d-pill-accent"/>
+  <text x="344" y="66.5" text-anchor="middle" class="d-pill-text d-accent">Optimal Pareto Frontier</text>
+
+    <rect x="488" y="16" width="256" height="220" rx="8" class="d-panel"/>
+  <text x="500" y="34" class="d-kicker">2. Real-World Constraints</text>
+    <rect x="506" y="50" width="220" height="44" rx="6" class="d-box"/>
+  <text x="616" y="67" text-anchor="middle" class="d-title">Bioavailability</text>
+  <text x="616" y="85" text-anchor="middle" class="d-sub">Iron · calcium · spice synergy</text>
+    <rect x="506" y="108" width="220" height="46" rx="6" class="d-box d-box-accent"/>
+  <text x="616" y="126" text-anchor="middle" class="d-title">Smart Swaps</text>
+  <text x="616" y="144" text-anchor="middle" class="d-sub">Vegan / GF fallback rules</text>
+    <rect x="506" y="168" width="220" height="46" rx="6" class="d-box"/>
+  <text x="616" y="186" text-anchor="middle" class="d-title">Daily Targets</text>
+  <text x="616" y="204" text-anchor="middle" class="d-sub">Sodium · sat fat · protein</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Multi-objective recipe reformulation:</strong> Instead of forcing one rigid trade-off, constrained optimization traces the frontier of recipes where you cannot improve nutritional quality any further without sacrificing flavor—while respecting allergies and dietary rules.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Multi-objective Pareto frontier</strong> — traces non-dominated trade-offs between nutritional density and culinary taste preservation across SLSQP weight sweeps.</li>
         <li><strong>Dietary-safe substitution fallback</strong> — resolves vegan/gluten-free cross-category swaps (e.g., <code>PROTEIN_ANIMAL → PROTEIN_PLANT + LEGUME</code>) instead of returning empty candidate sets.</li>
         <li><strong>Bioavailability-aware</strong> — models heme vs. non-heme iron absorption, oxalate-bound calcium, and curcumin–piperine synergy against AHA/DRI targets.</li>
         <li><strong>Precision scaling</strong> — fixed 2-decimal portion-size rounding and verified feasibility across 60 optimization tests.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">recipe → bioavailability nutrition vectors → SLSQP + Pareto sweep
-       → dietary-safe substitutions → FastAPI meal planner</pre>
     </section>
 
       <section class="brief">

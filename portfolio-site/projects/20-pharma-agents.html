@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--violet); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,79 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Multi-Agent AI Research System</h2>
       <p class="abstract">A multi-agent pharmaceutical research platform on the <strong>Claude API</strong> where Literature, Drug Safety, Medicinal Chemistry, and Regulatory agents collaborate using verified <strong>RDKit</strong> cheminformatics and official PAINS structural alert catalogs.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Coordinated multi-agent research with real chemistry tools</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 252" role="img" aria-label="Multi-agent coordinator dispatching to four pharmaceutical specialist agents" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="728" height="220" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">Hub-and-Spoke Multi-Agent Orchestration</text>
+    <rect x="32" y="92" width="108" height="58" rx="6" class="d-box"/>
+  <text x="86" y="116" text-anchor="middle" class="d-title">Research Query</text>
+  <text x="86" y="134" text-anchor="middle" class="d-sub">Compound / drug</text>
+    <line x1="140" y1="121" x2="174" y2="121" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <rect x="176" y="84" width="128" height="74" rx="6" class="d-box d-box-accent"/>
+  <text x="240" y="116" text-anchor="middle" class="d-title">Coordinator</text>
+  <text x="240" y="134" text-anchor="middle" class="d-sub">Splits &amp; merges</text>
+
+  <!-- Four specialist agents -->
+    <path d="M 304 96 L 368 58" fill="none" class="d-line" marker-end="url(#arr)"/>
+    <path d="M 304 112 L 368 102" fill="none" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <path d="M 304 130 L 368 148" fill="none" class="d-line" marker-end="url(#arr)"/>
+    <path d="M 304 146 L 368 194" fill="none" class="d-line" marker-end="url(#arr)"/>
+
+    <rect x="370" y="38" width="174" height="38" rx="6" class="d-box"/>
+  <text x="457" y="52" text-anchor="middle" class="d-title">Literature Agent</text>
+  <text x="457" y="70" text-anchor="middle" class="d-sub">PubMed &amp; trials</text>
+    <rect x="370" y="84" width="174" height="38" rx="6" class="d-box d-box-accent"/>
+  <text x="457" y="98" text-anchor="middle" class="d-title">Chemistry Agent</text>
+  <text x="457" y="116" text-anchor="middle" class="d-sub">Exact RDKit + PAINS</text>
+    <rect x="370" y="130" width="174" height="38" rx="6" class="d-box"/>
+  <text x="457" y="144" text-anchor="middle" class="d-title">Drug Safety Agent</text>
+  <text x="457" y="162" text-anchor="middle" class="d-sub">Adverse events</text>
+    <rect x="370" y="176" width="174" height="38" rx="6" class="d-box"/>
+  <text x="457" y="190" text-anchor="middle" class="d-title">Regulatory Agent</text>
+  <text x="457" y="208" text-anchor="middle" class="d-sub">FDA / EMA guidance</text>
+
+  <!-- Reconverge -->
+    <path d="M 544 58 L 604 104" fill="none" class="d-line" marker-end="url(#arr)"/>
+    <path d="M 544 102 L 604 116" fill="none" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <path d="M 544 148 L 604 128" fill="none" class="d-line" marker-end="url(#arr)"/>
+    <path d="M 544 194 L 604 140" fill="none" class="d-line" marker-end="url(#arr)"/>
+
+    <rect x="606" y="84" width="122" height="74" rx="6" class="d-box d-box-accent"/>
+  <text x="667" y="116" text-anchor="middle" class="d-title">Briefing</text>
+  <text x="667" y="134" text-anchor="middle" class="d-sub">Streamed report</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Grounded agents instead of free-text guessing:</strong> A central coordinator breaks complex drug questions into subtasks across four domain specialists, with molecular properties and structural alerts computed by RDKit rather than approximated by an LLM.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Real RDKit cheminformatics tools</strong> — replaced regex molecular estimates with exact RDKit descriptors (MW, LogP, TPSA, HBD/HBA, QED) verified to exact precision across 11 clinical compounds.</li>
         <li><strong>Official PAINS FilterCatalog</strong> — flags pan-assay interference substructures (rhodanines, catechols, quinones) using RDKit's curated PAINS A/B/C catalog.</li>
         <li><strong>Specialized agent orchestration</strong> — coordinator decomposes multi-hop drug queries across four domain agents with structured tool invocation and synthesis.</li>
         <li><strong>Real-time streaming</strong> — FastAPI WebSocket streaming of intermediate agent steps and 72 tests.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">query → coordinator → [Literature · Safety · RDKit/PAINS · Regulatory]
-      → structured synthesis → WebSocket streamed report</pre>
     </section>
 
       <section class="brief">

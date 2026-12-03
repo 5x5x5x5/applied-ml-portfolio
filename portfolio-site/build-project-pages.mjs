@@ -11,6 +11,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { DIAGRAMS } from "./diagrams.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = "https://github.com/5x5x5x5/applied-ml-portfolio/tree/main";
@@ -763,6 +764,29 @@ ${items}
       </section>`;
 }
 
+function diagramSection(p, numStr) {
+  const diag = DIAGRAMS[p.slug];
+  if (!diag) {
+    return `
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">${numStr}</span> Architecture</div>
+      <h2>Data flow</h2>
+      <pre class="arch">${p.arch}</pre>
+    </section>`;
+  }
+  return `
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">${numStr}</span> How It Works</div>
+      <h2>${diag.heading}</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+${diag.svg}
+        </div>
+        <figcaption class="figure-caption">${diag.caption}</figcaption>
+      </figure>
+    </section>`;
+}
+
 function page(p) {
   let secNum = 4;
   const benchHtml = p.benchmarks
@@ -784,8 +808,8 @@ function page(p) {
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--${p.accent}); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -816,23 +840,17 @@ function page(p) {
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>${p.subtitle}</h2>
       <p class="abstract">${p.abstract}</p>
     </section>
-
+${diagramSection(p, "02")}
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
 ${p.highlights.map((h) => `        <li>${h}</li>`).join("\n")}
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">${p.arch}</pre>
     </section>
 ${benchHtml}${nbHtml}
     <section class="brief">

@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--green); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,79 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>ML Feature Store & Drift Detection</h2>
       <p class="abstract">An enterprise feature store on <strong>Snowflake</strong> with point-in-time-correct retrieval, feature versioning, and lineage — paired with a statistically rigorous multi-feature drift engine supporting anchored PSI, Wasserstein, energy distance, and BH-FDR control.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Point-in-time features & anchored drift monitoring</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 250" role="img" aria-label="Point-in-time feature join and baseline-anchored drift detection" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="18" width="376" height="214" rx="8" class="d-panel"/>
+  <text x="28" y="36" class="d-kicker">1. Point-in-Time As-Of Join (No Look-Ahead)</text>
+  <line x1="40" y1="126" x2="366" y2="126" class="d-axis" marker-end="url(#arr)"/>
+    <text x="362" y="144" text-anchor="end" class="d-kicker">Time</text>
+  <circle cx="95" cy="126" r="5" class="d-dot"/>
+  <text x="95" y="106" text-anchor="middle" class="d-sub">Feature v1</text>
+  <text x="95" y="152" text-anchor="middle" class="d-sub">Mar 01</text>
+
+  <circle cx="205" cy="126" r="6" class="d-dot-hollow"/>
+  <line x1="205" y1="62" x2="205" y2="120" class="d-line-accent d-dash"/>
+    <rect x="134" y="42" width="142" height="22" rx="11" class="d-pill d-pill-accent"/>
+  <text x="205" y="56.5" text-anchor="middle" class="d-pill-text d-accent">Prediction: Mar 12</text>
+  <path d="M 102 120 Q 150 96 198 120" fill="none" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <text x="150" y="176" text-anchor="middle" class="d-sub d-accent">Uses v1 only</text>
+
+  <circle cx="305" cy="126" r="5" class="d-dot-muted"/>
+  <text x="305" y="106" text-anchor="middle" class="d-sub">Feature v2</text>
+  <text x="305" y="152" text-anchor="middle" class="d-sub">Mar 20</text>
+  <text x="305" y="176" text-anchor="middle" class="d-sub">Blocked (future)</text>
+    <text x="40" y="212" text-anchor="start" class="d-sub">Snowflake as-of join keeps training identical to serving</text>
+
+    <rect x="408" y="18" width="336" height="214" rx="8" class="d-panel"/>
+  <text x="420" y="36" class="d-kicker">2. Baseline-Anchored Drift Bins</text>
+  <line x1="436" y1="186" x2="720" y2="186" class="d-axis"/>
+  <!-- Fixed baseline bin dividers -->
+  <line x1="490" y1="64" x2="490" y2="186" class="d-grid d-dash"/>
+  <line x1="548" y1="64" x2="548" y2="186" class="d-grid d-dash"/>
+  <line x1="606" y1="64" x2="606" y2="186" class="d-grid d-dash"/>
+  <line x1="664" y1="64" x2="664" y2="186" class="d-grid d-dash"/>
+  <!-- Baseline curve -->
+  <path d="M 442 184 Q 492 178 525 98 Q 550 62 575 104 Q 608 176 660 184" class="d-fill-muted" stroke="var(--text-muted)" stroke-width="1.4"/>
+  <!-- Shifted live curve -->
+  <path d="M 526 184 Q 574 178 614 96 Q 642 64 670 108 Q 696 172 716 184" class="d-fill-soft" stroke="var(--accent)" stroke-width="1.8"/>
+    <rect x="436" y="48" width="108" height="20" rx="10" class="d-pill d-pill-muted"/>
+  <text x="490" y="61.5" text-anchor="middle" class="d-pill-text">Training baseline</text>
+    <rect x="598" y="48" width="120" height="20" rx="10" class="d-pill d-pill-accent"/>
+  <text x="658" y="61.5" text-anchor="middle" class="d-pill-text d-accent">Shifted live traffic</text>
+    <text x="578" y="212" text-anchor="middle" class="d-sub">Fixed bin edges + FDR control prevent false alarms</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Preventing silent training bugs:</strong> Historical features are joined strictly <em>as-of</em> each prediction timestamp (zero future data leaking in), and live serving data is scored against fixed baseline bins so gradual drift cannot hide.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Mathematically anchored PSI</strong> — anchors serving histograms to baseline quantile edges (and SnowSQL <code>WIDTH_BUCKET</code> bounds) so shifted distributions never silently re-bin themselves.</li>
         <li><strong>Distribution-distance suite</strong> — pairs PSI and KS with 1-Wasserstein (Earth Mover's) distance, Cramér/Székely energy distance, and Benjamini–Hochberg FDR across feature panels.</li>
         <li><strong>Point-in-time correctness</strong> — eliminates training–serving skew via as-of joins and versioned Snowflake feature definitions.</li>
         <li><strong>Automated MLOps</strong> — Airflow DAGs schedule materialization and drift scans feeding SageMaker Model Monitor retraining triggers.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">sources → Snowflake versioned tables (as-of joins)
-        → anchored PSI · Wasserstein · Energy + BH-FDR → SageMaker Monitor</pre>
     </section>
 
       <section class="brief">

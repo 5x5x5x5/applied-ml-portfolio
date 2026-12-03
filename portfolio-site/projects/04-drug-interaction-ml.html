@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--green); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,89 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Drug-Drug Interaction Prediction</h2>
       <p class="abstract">An XGBoost pipeline that predicts adverse drug–drug interactions from permutation-symmetric RDKit molecular descriptors and Morgan fingerprints, rigorously evaluated under Cold-Drug and Bemis–Murcko scaffold splits to expose random-split leakage.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Order-independent drug pairs & chemical scaffold splits</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 250" role="img" aria-label="Symmetric drug pair features and chemical scaffold splitting" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="18" width="424" height="214" rx="8" class="d-panel"/>
+  <text x="28" y="36" class="d-kicker">1. Symmetric Drug-Pair Encoding  f(A, B) = f(B, A)</text>
+  <!-- Stylized hexagon molecule A -->
+  <polygon points="72,66 94,78 94,104 72,116 50,104 50,78" fill="none" class="d-line-accent"/>
+  <line x1="94" y1="78" x2="112" y2="68" class="d-line-accent"/>
+  <text x="72" y="96" text-anchor="middle" class="d-title">A</text>
+  <text x="72" y="136" text-anchor="middle" class="d-sub">Drug A</text>
+
+  <!-- Stylized double ring molecule B -->
+  <polygon points="72,154 94,166 94,192 72,204 50,192 50,166" fill="none" class="d-line"/>
+  <text x="72" y="184" text-anchor="middle" class="d-title">B</text>
+  <text x="72" y="220" text-anchor="middle" class="d-sub">Drug B</text>
+
+    <line x1="108" y1="92" x2="162" y2="122" class="d-line" marker-end="url(#arr)"/>
+    <line x1="108" y1="178" x2="162" y2="148" class="d-line" marker-end="url(#arr)"/>
+
+    <rect x="164" y="72" width="144" height="118" rx="6" class="d-box d-box-accent"/>
+  <text x="236" y="135" text-anchor="middle" class="d-title">Symmetric Set</text>
+  
+    <rect x="178" y="116" width="116" height="20" rx="10" class="d-pill"/>
+  <text x="236" y="129.5" text-anchor="middle" class="d-pill-text">Union   A ∪ B</text>
+    <rect x="178" y="142" width="116" height="20" rx="10" class="d-pill"/>
+  <text x="236" y="155.5" text-anchor="middle" class="d-pill-text">Shared  A ∩ B</text>
+    <rect x="178" y="168" width="116" height="20" rx="10" class="d-pill"/>
+  <text x="236" y="181.5" text-anchor="middle" class="d-pill-text">Min / Max ratio</text>
+
+    <line x1="308" y1="131" x2="336" y2="131" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <rect x="338" y="102" width="86" height="58" rx="6" class="d-box"/>
+  <text x="381" y="126" text-anchor="middle" class="d-title">Risk</text>
+  <text x="381" y="144" text-anchor="middle" class="d-sub">XGBoost</text>
+
+    <rect x="456" y="18" width="288" height="214" rx="8" class="d-panel"/>
+  <text x="468" y="36" class="d-kicker">2. Honest Chemical Splitting</text>
+    <text x="472" y="58" text-anchor="start" class="d-sub">Random split (leaks known drugs)</text>
+  <rect x="472" y="68" width="252" height="22" rx="4" class="d-box"/>
+  <rect x="472" y="68" width="52" height="22" rx="4" class="d-fill-soft"/>
+  <rect x="556" y="68" width="44" height="22" rx="4" class="d-fill-soft"/>
+  <rect x="640" y="68" width="42" height="22" rx="4" class="d-fill-soft"/>
+    <text x="598" y="83" text-anchor="middle" class="d-sub">Same scaffolds mixed in train &amp; test</text>
+
+    <text x="472" y="126" text-anchor="start" class="d-sub d-accent">Scaffold split (new drug families)</text>
+  <rect x="472" y="136" width="164" height="30" rx="4" class="d-box"/>
+  <text x="554" y="155" text-anchor="middle" class="d-sub">Known backbones (Train)</text>
+  <rect x="644" y="136" width="80" height="30" rx="4" class="d-box-accent"/>
+  <text x="684" y="155" text-anchor="middle" class="d-pill-text d-accent">Unseen</text>
+
+    <text x="472" y="198" text-anchor="start" class="d-sub">Exposes real generalization to</text>
+    <text x="472" y="214" text-anchor="start" class="d-sub">novel clinical compounds</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Why drug-pair ML often looks better on paper than in clinics:</strong> Drug A + Drug B must produce the exact same prediction as B + A, and testing on <em>unseen molecular backbones</em> reveals how well the model generalizes to truly new compounds.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Permutation-symmetric pair features</strong> — guarantees <code>f(A, B) == f(B, A)</code> via min/max descriptor ratios and set-symmetric <code>[A|B, A&amp;B, A^B]</code> Morgan fingerprints.</li>
         <li><strong>Realistic chemical validation</strong> — benchmarks Random Pair vs. Cold-Drug (S1) vs. Bemis–Murcko scaffold splits across 30 real FDA clinical drugs (435 pairs), quantifying a +0.216 AUC optimism gap.</li>
         <li><strong>Modern RDKit &amp; XGBoost 3</strong> — uses <code>rdFingerprintGenerator.GetMorganGenerator</code>, persisted <code>LabelEncoder</code> metadata, and early stopping.</li>
         <li><strong>MLOps &amp; explainability</strong> — Snowflake PRR signal features, SHAP attribution, MLflow tracking, and Step Functions orchestration.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">drug pair (A, B) → symmetric RDKit + Morgan [A|B, A&B, A^B]
-                 → Murcko / Cold-Drug CV → XGBoost + SHAP</pre>
     </section>
 
       <section class="brief">

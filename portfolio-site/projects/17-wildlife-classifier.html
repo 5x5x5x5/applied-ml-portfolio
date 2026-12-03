@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--teal); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,79 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Wildlife Species Classifier</h2>
       <p class="abstract">A conservation camera-trap vision &amp; ecology platform pairing a calibrated <strong>MobileNetV3-Large</strong> edge model (4.55× faster in ONNX Runtime) with verified biodiversity estimators including Chao1 asymptotic richness.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>From remote camera trap to ecosystem monitoring</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 252" role="img" aria-label="Edge camera-trap ONNX pipeline and 24-hour wildlife activity clock" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="446" height="220" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">1. Edge-to-Cloud Species Pipeline</text>
+    <rect x="34" y="54" width="126" height="56" rx="6" class="d-box"/>
+  <text x="97" y="77" text-anchor="middle" class="d-title">Camera Trap</text>
+  <text x="97" y="95" text-anchor="middle" class="d-sub">Day &amp; IR night</text>
+    <line x1="160" y1="82" x2="190" y2="82" class="d-line" marker-end="url(#arr)"/>
+    <rect x="192" y="54" width="126" height="56" rx="6" class="d-box d-box-accent"/>
+  <text x="255" y="77" text-anchor="middle" class="d-title">MobileNetV3</text>
+  <text x="255" y="95" text-anchor="middle" class="d-sub">Exported ONNX</text>
+    <line x1="318" y1="82" x2="348" y2="82" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <rect x="350" y="54" width="96" height="56" rx="6" class="d-box"/>
+  <text x="398" y="77" text-anchor="middle" class="d-title">2.96 ms</text>
+  <text x="398" y="95" text-anchor="middle" class="d-sub">CPU edge</text>
+
+    <line x1="398" y1="110" x2="398" y2="144" class="d-line" marker-end="url(#arr)"/>
+    <rect x="34" y="146" width="186" height="62" rx="6" class="d-box"/>
+  <text x="127" y="172" text-anchor="middle" class="d-title">Calibrated Confidence</text>
+  <text x="127" y="190" text-anchor="middle" class="d-sub">Flags empty/human triggers</text>
+    <line x1="220" y1="177" x2="252" y2="177" class="d-line" marker-end="url(#arr)"/>
+    <rect x="254" y="146" width="192" height="62" rx="6" class="d-box d-box-accent"/>
+  <text x="350" y="172" text-anchor="middle" class="d-title">Biodiversity Store</text>
+  <text x="350" y="190" text-anchor="middle" class="d-sub">Shannon · Simpson · Chao1</text>
+
+    <rect x="478" y="16" width="266" height="220" rx="8" class="d-panel"/>
+  <text x="490" y="34" class="d-kicker">2. 24-Hour Activity Clock</text>
+  <!-- Stylized circular 24h diel activity clock -->
+  <circle cx="611" cy="128" r="64" fill="none" class="d-axis"/>
+  <circle cx="611" cy="128" r="42" fill="none" class="d-grid d-dash"/>
+  <!-- Dawn / dusk crepuscular arcs -->
+  <path d="M 556 96 A 64 64 0 0 1 572 78" fill="none" class="d-line-accent" stroke-width="5"/>
+  <path d="M 650 78 A 64 64 0 0 1 666 96" fill="none" class="d-line-accent" stroke-width="5"/>
+  <!-- Nocturnal peak dot -->
+  <circle cx="611" cy="192" r="5" class="d-dot"/>
+    <text x="611" y="56" text-anchor="middle" class="d-sub">Noon (Diurnal)</text>
+    <text x="611" y="214" text-anchor="middle" class="d-sub d-accent">Midnight (Nocturnal)</text>
+    <text x="520" y="132" text-anchor="middle" class="d-kicker">Dawn</text>
+    <text x="702" y="132" text-anchor="middle" class="d-kicker">Dusk</text>
+    <text x="611" y="132" text-anchor="middle" class="d-sub">Diel Pattern</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Edge vision feeding conservation ecology:</strong> Night/IR motion triggers run through a lightweight ONNX model (4.5× faster on CPU), turning raw wildlife photos into activity-pattern clocks and rare-species richness estimates.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Edge ONNX speedup benchmark</strong> — MobileNetV3-Large fine-tuned on real animal imagery (Tesla T4) exports cleanly to ONNX Runtime, accelerating CPU inference 4.55× (13.48 ms → 2.96 ms).</li>
         <li><strong>Calibrated wildlife predictions</strong> — held-out temperature scaling (T = 2.06) reduces ECE 3.7× (0.0860 → 0.0231) and NLL from 0.611 to 0.445.</li>
         <li><strong>Quantitative ecology suite</strong> — Shannon H′, Gini–Simpson (1−D), Pielou evenness, naive occupancy, diel activity, co-occurrence, and bias-corrected <strong>Chao1 asymptotic species richness</strong>.</li>
         <li><strong>Serverless conservation pipeline</strong> — IR/night-vision normalization, AWS Lambda, DynamoDB, and Streamlit dashboard.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">camera trap → IR norm → MobileNetV3 (ONNX, 2.96ms)
-            → biodiversity engine (Shannon · Simpson · Chao1 · occupancy)</pre>
     </section>
 
       <section class="brief">

@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--magenta); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,67 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Real-time Drug Response Prediction</h2>
       <p class="abstract">A sub-100&nbsp;ms pharmacogenomic prediction API backed by a <strong>CPIC/PharmGKB-aligned</strong> cohort, held-out probability calibration via <code>FrozenEstimator</code>, Wilson confidence intervals, and verified p99 latency under 2&nbsp;ms.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Low-latency pharmacogenomic request path</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 254" role="img" aria-label="Low-latency pharmacogenomic serving path and 100ms SLA budget" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="728" height="134" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">1. Online Request Path (FastAPI + Redis)</text>
+    <rect x="32" y="56" width="132" height="64" rx="6" class="d-box"/>
+  <text x="98" y="83" text-anchor="middle" class="d-title">Patient Profile</text>
+  <text x="98" y="101" text-anchor="middle" class="d-sub">CYP2D6 · CYP2C19</text>
+    <line x1="164" y1="88" x2="194" y2="88" class="d-line" marker-end="url(#arr)"/>
+    <rect x="196" y="56" width="126" height="64" rx="6" class="d-box"/>
+  <text x="259" y="83" text-anchor="middle" class="d-title">Feature Hash</text>
+  <text x="259" y="101" text-anchor="middle" class="d-sub">Cache key</text>
+    <line x1="322" y1="88" x2="352" y2="88" class="d-line" marker-end="url(#arr)"/>
+    <rect x="354" y="56" width="126" height="64" rx="6" class="d-box d-box-accent"/>
+  <text x="417" y="83" text-anchor="middle" class="d-title">Redis Cache</text>
+  <text x="417" y="101" text-anchor="middle" class="d-sub">Hit: &lt;1 ms</text>
+    <line x1="480" y1="74" x2="526" y2="74" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <text x="503" y="66" text-anchor="middle" class="d-sub d-accent">hit</text>
+    <path d="M 417 120 L 417 136 L 560 136 L 560 122" fill="none" class="d-line d-dash" marker-end="url(#arr)"/>
+    <text x="488" y="132" text-anchor="middle" class="d-sub">miss → calibrated model</text>
+    <rect x="528" y="56" width="198" height="64" rx="6" class="d-box d-box-accent"/>
+  <text x="627" y="83" text-anchor="middle" class="d-title">Response + Confidence</text>
+  <text x="627" y="101" text-anchor="middle" class="d-sub">Calibrated tier + 95% CI</text>
+
+    <rect x="16" y="164" width="728" height="76" rx="8" class="d-panel"/>
+  <text x="28" y="182" class="d-kicker">2. Latency Budget Allocation (Target SLA: 100 ms)</text>
+  <rect x="36" y="196" width="688" height="22" rx="4" class="d-box"/>
+  <rect x="36" y="196" width="24" height="22" rx="4" class="d-box-accent"/>
+    <text x="70" y="211" text-anchor="start" class="d-sub d-accent">Measured p99: 1.42 ms  (98.6% headroom remaining inside 100 ms SLA)</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Fast &amp; calibrated clinical serving:</strong> Patient gene markers are hashed for instant cache lookup; cache misses run a calibrated response model with confidence bounds while staying well inside a 100 ms latency budget.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>CPIC/PharmGKB pharmacogenomics</strong> — star-allele catalog (CYP2D6, CYP2C19, TPMT, DPYD&nbsp;*2A, UGT1A1&nbsp;*28, SLCO1B1&nbsp;*5, HLA-B*57:01) with biologically grounded gene–drug response dynamics.</li>
         <li><strong>Held-out probability calibration</strong> — 64/16/20 train/cal/test split with <code>CalibratedClassifierCV(FrozenEstimator)</code> and unified Wilson CIs across single and batch inference.</li>
         <li><strong>Verified low latency</strong> — Redis caching, feature hashing, circuit breakers, and sliding <code>LatencyWindow</code> tracking.</li>
         <li><strong>Performance CI</strong> — GitHub Actions latency regression gates and Prometheus observability.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">request → CPIC star-allele features → Redis cache → calibrated sklearn
-        → Wilson CI response (1.42ms p99) ↘ Prometheus metrics</pre>
     </section>
 
       <section class="brief">

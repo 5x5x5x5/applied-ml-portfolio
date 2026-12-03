@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--teal); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,73 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>AI Drug Molecule Generator</h2>
       <p class="abstract">A SMILES Variational Autoencoder benchmarked on real <strong>MoleculeNet ESOL</strong> drug-like compounds with cyclical KL annealing to prevent posterior collapse and a full GuacaMol/MOSES chemical evaluation suite.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Generating novel drug-like molecules from a latent map</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 250" role="img" aria-label="SMILES VAE latent space generation and medicinal chemistry filters" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="18" width="728" height="214" rx="8" class="d-panel"/>
+  <text x="28" y="36" class="d-kicker">SMILES Variational Autoencoder &amp; Medicinal Chemistry Screen</text>
+    <rect x="32" y="82" width="118" height="64" rx="6" class="d-box"/>
+  <text x="91" y="109" text-anchor="middle" class="d-title">Input Molecule</text>
+  <text x="91" y="127" text-anchor="middle" class="d-sub">CC(=O)Oc1…</text>
+    <line x1="150" y1="114" x2="176" y2="114" class="d-line" marker-end="url(#arr)"/>
+    <rect x="178" y="82" width="108" height="64" rx="6" class="d-box"/>
+  <text x="232" y="109" text-anchor="middle" class="d-title">Encoder</text>
+  <text x="232" y="127" text-anchor="middle" class="d-sub">GRU network</text>
+    <line x1="286" y1="114" x2="314" y2="114" class="d-line-accent" marker-end="url(#arr-accent)"/>
+
+  <!-- Latent space cloud -->
+  <ellipse cx="384" cy="114" rx="68" ry="54" class="d-fill-soft" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <circle cx="362" cy="96" r="3.5" class="d-dot"/>
+  <circle cx="394" cy="108" r="3.5" class="d-dot"/>
+  <circle cx="378" cy="134" r="3.5" class="d-dot-muted"/>
+  <circle cx="410" cy="94" r="3.5" class="d-dot-muted"/>
+  <line x1="362" y1="96" x2="394" y2="108" class="d-line-accent"/>
+    <text x="384" y="52" text-anchor="middle" class="d-kicker d-accent">Latent Space (z)</text>
+    <text x="384" y="186" text-anchor="middle" class="d-sub">Cyclical annealing keeps</text>
+    <text x="384" y="200" text-anchor="middle" class="d-sub">map active &amp; diverse</text>
+
+    <line x1="452" y1="114" x2="480" y2="114" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <rect x="482" y="82" width="108" height="64" rx="6" class="d-box"/>
+  <text x="536" y="109" text-anchor="middle" class="d-title">Decoder</text>
+  <text x="536" y="127" text-anchor="middle" class="d-sub">Generates SMILES</text>
+    <line x1="590" y1="114" x2="616" y2="114" class="d-line" marker-end="url(#arr)"/>
+    <rect x="618" y="62" width="112" height="104" rx="6" class="d-box d-box-accent"/>
+  <text x="674" y="109" text-anchor="middle" class="d-title">Chem Filter</text>
+  <text x="674" y="127" text-anchor="middle" class="d-sub">Valid · Novel</text>
+    <rect x="626" y="134" width="96" height="22" rx="11" class="d-pill"/>
+  <text x="674" y="148.5" text-anchor="middle" class="d-pill-text">Lipinski · QED</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Avoiding mode collapse in generative chemistry:</strong> A Variational Autoencoder maps molecular strings into a smooth latent space using cyclical annealing so generated candidates stay chemically valid, diverse, and drug-like.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Cyclical KL annealing ablation</strong> — benchmarked on 1,101 real MoleculeNet ESOL compounds (Tesla T4), preventing posterior collapse (KL 0.050 vs 0.0002 nats) while boosting validity (86.0%) and novelty (47.9%).</li>
         <li><strong>GuacaMol / MOSES benchmark suite</strong> — computes Validity, Uniqueness, Novelty, Internal Diversity (IntDiv1 = 0.901), QED, and Lipinski compliance.</li>
         <li><strong>Edge-case hardening</strong> — fixed RDKit's empty-SMILES 0-atom false-valid bug and all-padding cross-entropy NaN loss.</li>
         <li><strong>Medicinal chemistry filters</strong> — Lipinski, Veber, Ghose, QED, PAINS alerts, and Morgan Tanimoto similarity.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">SMILES → tokenizer → GRU encoder → z ~ N(μ, σ) [cyclical β·KL]
-       → GRU decoder → RDKit + GuacaMol/MOSES evaluator</pre>
     </section>
 
       <section class="brief">

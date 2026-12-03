@@ -364,6 +364,7 @@
 }
 :root[data-theme="cyanotype"] .brief-icon,
 :root[data-theme="cyanotype"] .meta-grid,
+:root[data-theme="cyanotype"] .figure-card,
 :root[data-theme="cyanotype"] .arch,
 :root[data-theme="cyanotype"] .nb-item,
 :root[data-theme="cyanotype"] .cta,
@@ -371,6 +372,7 @@
   border-radius: 0;
 }
 :root[data-theme="cyanotype"] .meta-cell,
+:root[data-theme="cyanotype"] .figure-card,
 :root[data-theme="cyanotype"] .arch,
 :root[data-theme="cyanotype"] .nb-item {
   background: rgba(13, 40, 77, 0.85);
@@ -563,8 +565,12 @@
   background: rgba(247, 246, 242, 0.92);
 }
 :root[data-theme="monograph"] .meta-cell,
+:root[data-theme="monograph"] .figure-card,
 :root[data-theme="monograph"] .nb-item {
   background: #ffffff;
+}
+:root[data-theme="monograph"] .figure-caption {
+  background: var(--bg-deep);
 }
 :root[data-theme="monograph"] .arch {
   background: #ffffff;

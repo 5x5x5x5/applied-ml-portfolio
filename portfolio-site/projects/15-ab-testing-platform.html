@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--magenta); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,72 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>A/B Testing Platform for ML Models</h2>
       <p class="abstract">A production ML experimentation platform with frequentist, Bayesian, and always-valid sequential statistics — validated via Monte Carlo simulations confirming SRM integrity, 49% CUPED variance reduction, and safe continuous peeking via mSPRT.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Safe continuous peeking & variance reduction</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 252" role="img" aria-label="Always-valid sequential testing boundary and CUPED variance reduction" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="444" height="220" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">1. Continuous Monitoring Boundary (mSPRT vs. Fixed Threshold)</text>
+  <line x1="56" y1="194" x2="438" y2="194" class="d-axis"/>
+  <line x1="56" y1="48" x2="56" y2="194" class="d-axis"/>
+    <text x="248" y="218" text-anchor="middle" class="d-sub">Users enrolled over time →</text>
+
+  <!-- Fixed naive threshold -->
+  <line x1="56" y1="126" x2="432" y2="126" class="d-line d-dash"/>
+    <text x="432" y="120" text-anchor="end" class="d-sub">Fixed test cutoff (peeking causes false alarms)</text>
+
+  <!-- Always-valid mSPRT wider funnel curving down -->
+  <path d="M 68 60 Q 170 74 280 94 T 432 106" fill="none" class="d-line-accent"/>
+    <text x="260" y="74" text-anchor="start" class="d-sub d-accent">Always-valid mSPRT boundary</text>
+
+  <!-- Random walk under null that crosses naive line but stays under mSPRT -->
+  <polyline points="68,184 102,162 136,170 172,118 210,148 250,138 292,158 340,144 388,164 426,154"
+            fill="none" class="d-line" stroke-width="1.6"/>
+  <circle cx="172" cy="118" r="4.5" class="d-dot-hollow"/>
+    <text x="172" y="108" text-anchor="middle" class="d-sub">False hit avoided</text>
+
+    <rect x="476" y="16" width="268" height="220" rx="8" class="d-panel"/>
+  <text x="488" y="34" class="d-kicker">2. Experiment Safeguards</text>
+    <rect x="494" y="50" width="232" height="46" rx="6" class="d-box"/>
+  <text x="610" y="68" text-anchor="middle" class="d-title">Traffic Split Check (SRM)</text>
+  <text x="610" y="86" text-anchor="middle" class="d-sub">Flags broken bucketing</text>
+    <rect x="494" y="108" width="232" height="48" rx="6" class="d-box d-box-accent"/>
+  <text x="610" y="127" text-anchor="middle" class="d-title">Pre-Period Adjustment</text>
+  <text x="610" y="145" text-anchor="middle" class="d-sub">CUPED cuts noise ~49%</text>
+    <rect x="494" y="168" width="232" height="48" rx="6" class="d-box"/>
+  <text x="610" y="187" text-anchor="middle" class="d-title">Bayesian &amp; Frequentist</text>
+  <text x="610" y="205" text-anchor="middle" class="d-sub">Unified rollout decision</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Why naive A/B tests mislead teams:</strong> Checking a standard t-test every day inflates false positives sharply. Always-valid sequential bounds (mSPRT) let teams monitor experiments continuously, while pre-experiment history (CUPED) cuts noise nearly in half.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Always-valid sequential testing (mSPRT)</strong> — Johari et al. (2017) mixture SPRT slashes 10-look continuous peeking null FPR from 19.0% (naive t-test) down to 1.17%.</li>
         <li><strong>CUPED variance reduction</strong> — Deng et al. (2013) pre-experiment covariate adjustment achieves 49.2% empirical variance reduction (theoretical 49.0% at ρ = 0.70), lifting power from 47.0% to 70.3%.</li>
         <li><strong>Sample Ratio Mismatch (SRM)</strong> — automatic chi-squared traffic-split guard prevents corrupted rollouts alongside O'Brien–Fleming / Pocock alpha spending and BH-FDR.</li>
         <li><strong>Bayesian &amp; routing stack</strong> — Beta-Binomial / Normal-Normal posteriors, consistent-hash bucketing, and champion/challenger promotion.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">traffic → consistent-hash bucket + SRM check
-        → CUPED + Welch/Bayesian/mSPRT → champion/challenger</pre>
     </section>
 
       <section class="brief">

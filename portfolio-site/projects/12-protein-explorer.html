@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="project.css">
-  <link rel="stylesheet" href="../themes.css?v=2">
+  <link rel="stylesheet" href="project.css?v=2">
+  <link rel="stylesheet" href="../themes.css?v=3">
   <style>:root { --accent: var(--teal); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -41,27 +41,77 @@
     </header>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">01</span> Abstract</div>
+      <div class="section-eyebrow"><span class="num">01</span> Overview</div>
       <h2>Protein Structure & Sequence Analysis</h2>
       <p class="abstract">A protein bioinformatics toolkit verified against real <strong>UniProt &amp; DisProt</strong> sequences, combining biophysical Uversky charge-hydropathy disorder prediction, Gotoh/BLOSUM62 alignment, and pretrained <strong>ESM-2</strong> protein language model embeddings.</p>
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> Highlights</div>
-      <h2>Methods &amp; contributions</h2>
+      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <h2>Biophysics phase boundary & protein language embeddings</h2>
+      <figure class="figure-card">
+        <div class="figure-stage">
+<svg class="diagram-svg" viewBox="0 0 760 252" role="img" aria-label="Uversky charge-hydropathy diagram and ESM-2 protein pipeline" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head"/>
+    </marker>
+    <marker id="arr-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" class="d-arrow-head-accent"/>
+    </marker>
+  </defs>
+
+    <rect x="16" y="16" width="424" height="220" rx="8" class="d-panel"/>
+  <text x="28" y="34" class="d-kicker">1. Uversky Charge–Hydropathy Phase Map</text>
+  <line x1="62" y1="194" x2="412" y2="194" class="d-axis"/>
+  <line x1="62" y1="48" x2="62" y2="194" class="d-axis"/>
+    <text x="238" y="218" text-anchor="middle" class="d-sub">Mean Hydrophobicity  (water-fearing →)</text>
+  <text x="34" y="124" text-anchor="middle" transform="rotate(-90 34 124)" class="d-sub">Mean Net Charge</text>
+
+  <!-- Uversky diagonal boundary -->
+  <line x1="120" y1="190" x2="365" y2="54" class="d-line-accent d-dash"/>
+  <text x="150" y="76" class="d-kicker d-accent">Disordered (Flexible)</text>
+  <text x="292" y="178" class="d-kicker">Folded (Globular)</text>
+
+  <!-- IDP dots (upper-left) -->
+  <circle cx="132" cy="108" r="5" class="d-dot"/>
+  <circle cx="164" cy="96" r="5" class="d-dot"/>
+  <circle cx="192" cy="118" r="5" class="d-dot"/>
+    <text x="132" y="134" text-anchor="start" class="d-sub d-accent">α-Synuclein · Tau</text>
+
+  <!-- Globular dots (lower-right) -->
+  <circle cx="312" cy="134" r="5" class="d-dot-hollow"/>
+  <circle cx="348" cy="116" r="5" class="d-dot-hollow"/>
+  <circle cx="366" cy="146" r="5" class="d-dot-hollow"/>
+    <text x="286" y="158" text-anchor="start" class="d-sub">Lysozyme · Globins</text>
+
+    <rect x="456" y="16" width="288" height="220" rx="8" class="d-panel"/>
+  <text x="468" y="34" class="d-kicker">2. Sequence-to-Family Pipeline</text>
+    <rect x="476" y="48" width="248" height="42" rx="6" class="d-box"/>
+  <text x="600" y="64" text-anchor="middle" class="d-title">FASTA Sequence</text>
+  <text x="600" y="82" text-anchor="middle" class="d-sub">MW · pI · BLOSUM62 alignment</text>
+    <line x1="600" y1="90" x2="600" y2="114" class="d-line-accent" marker-end="url(#arr-accent)"/>
+    <rect x="476" y="116" width="248" height="44" rx="6" class="d-box d-box-accent"/>
+  <text x="600" y="133" text-anchor="middle" class="d-title">ESM-2 Language Model</text>
+  <text x="600" y="151" text-anchor="middle" class="d-sub">320-dim contextual vector</text>
+    <line x1="600" y1="160" x2="600" y2="182" class="d-line" marker-end="url(#arr)"/>
+    <rect x="496" y="184" width="208" height="28" rx="14" class="d-pill"/>
+  <text x="600" y="201.5" text-anchor="middle" class="d-pill-text">Clusters protein families (87.5% 1-NN)</text>
+
+</svg>
+        </div>
+        <figcaption class="figure-caption"><strong>Classic biochemistry meets modern protein AI:</strong> The Uversky charge–hydropathy boundary cleanly separates tightly folded proteins from flexible disordered ones, paired with pretrained ESM-2 embeddings that cluster functional families from sequence alone.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Uversky (2000) disorder physics</strong> — replaced uncentered propensities (which falsely scored crystal lysozyme 98% disordered) with the Uversky Charge–Hydropathy boundary + Wootton–Federhen complexity, yielding 11.8× IDP vs. globular enrichment.</li>
         <li><strong>Pretrained ESM-2 embeddings</strong> — benchmarked <code>facebook/esm2_t6_8M_UR50D</code> (320-dim, Tesla T4) across 16 curated UniProt/DisProt proteins: Cosine Silhouette 0.647 (+0.165 over AA composition) and 87.5% LOO 1-NN family accuracy.</li>
         <li><strong>Exact sequence biochemistry</strong> — UniProt MW accuracy within 0.0004%, Henderson–Hasselbalch pI, FASTA header preservation, and IUPAC 'X'-tolerant Gotoh/BLOSUM62 alignment.</li>
         <li><strong>Interactive dashboard</strong> — SVG hydropathy and secondary-structure profiles served via FastAPI.</li>
       </ul>
-    </section>
-
-    <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">FASTA → biochemistry (MW/pI) + Uversky CH-plot disorder
-      → Gotoh/BLOSUM62 alignment + ESM-2 (320-dim) embeddings → SVG</pre>
     </section>
 
       <section class="brief">
