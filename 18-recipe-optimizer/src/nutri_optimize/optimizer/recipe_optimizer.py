@@ -618,7 +618,55 @@ class RecipeOptimizer:
         total_target = target_calories * num_servings
         scale = total_target / nutrition.calories_kcal
 
-        return {name: round(qty * scale, 1) for name, qty in ingredients.items()}
+        return {name: round(qty * scale, 2) for name, qty in ingredients.items()}
+
+    def compute_pareto_frontier(
+        self,
+        ingredients: dict[str, float],
+        goal: DietaryGoal = DietaryGoal.BALANCED,
+        num_servings: int = 1,
+        n_points: int = 7,
+    ) -> list[dict[str, Any]]:
+        """Sweep nutrition-vs-calorie/deviation trade-off weights to trace Pareto-optimal recipes."""
+        orig_nutrition = self._db.compute_recipe_nutrition(ingredients)
+        if orig_nutrition is None:
+            return []
+        ingredient_names = list(ingredients.keys())
+        x0 = np.array([ingredients[n] for n in ingredient_names], dtype=np.float64)
+        total0 = float(x0.sum())
+        bounds = [(max(1.0, xi * 0.1), xi * 2.5) for xi in x0]
+        constraints = [
+            {"type": "ineq", "fun": lambda x: x.sum() - total0 * 0.5},
+            {"type": "ineq", "fun": lambda x: total0 * 1.5 - x.sum()},
+        ]
+        orig_taste = self._taste.recipe_taste_score(ingredient_names)
+        base_w = dict(GOAL_WEIGHTS[goal])
+
+        points: list[dict[str, Any]] = []
+        for lam in np.linspace(0.0, 1.0, n_points):
+            w = dict(base_w)
+            w["deviation_penalty"] = float(0.1 + 3.0 * (1.0 - lam))
+
+            def _obj(x: np.ndarray, weights: dict[str, float] = w) -> float:
+                rec = dict(zip(ingredient_names, x.tolist()))
+                return self._compute_objective(rec, ingredient_names, weights, num_servings, orig_taste)
+
+            res = minimize(_obj, x0, method="SLSQP", bounds=bounds, constraints=constraints, options={"maxiter": 80})
+            opt_rec = dict(zip(ingredient_names, [round(float(v), 1) for v in res.x]))
+            nut = self._db.compute_recipe_nutrition(opt_rec) or orig_nutrition
+            comp = self._predictor.overall_completeness_score(nut, num_servings)
+            l1_dev = float(np.sum(np.abs(res.x - x0)) / max(total0, 1e-6))
+            points.append(
+                {
+                    "nutrition_weight": round(float(lam), 3),
+                    "completeness_score": round(float(comp), 2),
+                    "calories_kcal": round(float(nut.calories_kcal / num_servings), 1),
+                    "protein_g": round(float(nut.protein_g / num_servings), 1),
+                    "relative_recipe_deviation": round(l1_dev, 4),
+                    "feasible": bool(res.success),
+                }
+            )
+        return points
 
     def get_substitution_recommendations(
         self,

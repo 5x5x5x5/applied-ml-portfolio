@@ -2188,24 +2188,32 @@ class NutritionDatabase:
         if original is None:
             return []
 
-        # First try same substitution group
-        candidates = self.get_substitution_group(original.substitution_group)
+        def _filter(pool: list[IngredientInfo]) -> list[IngredientInfo]:
+            out: list[IngredientInfo] = []
+            for candidate in pool:
+                if candidate.name.lower() == ingredient_name.lower():
+                    continue
+                if vegan_only and not candidate.is_vegan:
+                    continue
+                if gluten_free_only and not candidate.is_gluten_free:
+                    continue
+                if exclude_allergens and any(a in candidate.allergens for a in exclude_allergens):
+                    continue
+                out.append(candidate)
+            return out
 
-        # Fall back to same category
-        if len(candidates) <= 1:
-            candidates = self.get_by_category(original.category)
-
-        results = []
-        for candidate in candidates:
-            if candidate.name.lower() == ingredient_name.lower():
-                continue
-            if vegan_only and not candidate.is_vegan:
-                continue
-            if gluten_free_only and not candidate.is_gluten_free:
-                continue
-            if exclude_allergens and any(a in candidate.allergens for a in exclude_allergens):
-                continue
-            results.append(candidate)
+        # First try same substitution group, then fall back to same category if filtered empty
+        results = _filter(self.get_substitution_group(original.substitution_group))
+        if not results:
+            results = _filter(self.get_by_category(original.category))
+        if not results and original.category in (
+            IngredientCategory.PROTEIN_ANIMAL,
+            IngredientCategory.DAIRY,
+        ):
+            results = _filter(
+                self.get_by_category(IngredientCategory.PROTEIN_PLANT)
+                + self.get_by_category(IngredientCategory.LEGUME)
+            )
 
         return results
 
