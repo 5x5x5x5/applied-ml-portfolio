@@ -7,11 +7,11 @@ Notebook-driven exploratory data analysis of a synthetic Phase III trial for a n
 | Notebook | Contents | Status |
 |----------|----------|--------|
 | `01_data_generation.ipynb` | Generate the synthetic trial dataset (demographics, biomarkers, outcomes, adverse events) | Complete |
-| `02_exploratory_analysis.ipynb` | Demographics, biomarker distributions, correlations, missing data patterns | Complete |
-| `03_statistical_testing.ipynb` | Chi-squared, Mann-Whitney U, response rate comparison, baseline balance table | In progress |
-| `04_biomarker_discovery.ipynb` | Predictive biomarker identification with scikit-learn + SHAP, survival curves with lifelines | In progress |
+| `02_exploratory_analysis.ipynb` | Demographics, biomarker distributions, correlations, missing data patterns, outcome/safety preview | Complete |
+| `03_statistical_testing.ipynb` | Table 1 baseline balance (BH-FDR), Woolf 95% CI response-rate OR, Mann-Whitney U, subgroup forest plot | Complete |
+| `04_biomarker_discovery.ipynb` | Predictive treatment×biomarker OLS interaction screen (BH-FDR), Kaplan–Meier & Cox PH survival, CDx enrichment | Complete |
 
-The statistical and biomarker logic these notebooks exercise already lives in `src/clinical_eda/stats.py` and is covered by tests; notebooks 03–04 wire it into the narrative.
+All four notebooks are fully executed and rendered; reusable logic lives in `src/clinical_eda/` and is verified by automated tests.
 
 ## Supporting Package
 
