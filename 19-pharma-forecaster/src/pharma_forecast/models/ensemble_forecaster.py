@@ -454,7 +454,7 @@ class EnsembleForecaster:
             aligned = forecast_series.reindex(ml_forecast.index)
             if aligned.isna().all():
                 continue
-            aligned = aligned.fillna(method="ffill").fillna(method="bfill")
+            aligned = aligned.ffill().bfill()
             combined += weight * aligned
             active_weight_total += weight
 

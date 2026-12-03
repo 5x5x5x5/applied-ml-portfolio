@@ -1,0 +1,14 @@
+{
+  "series": "320-day seasonal pharmaceutical Rx demand (causal expanding-window backtest)",
+  "n_folds": 12,
+  "horizon_days": 14,
+  "sarima_mae": 32.4704,
+  "sarima_rmse": 42.715,
+  "seasonal_naive_mae": 38.1134,
+  "mase": 0.8519,
+  "beats_seasonal_naive": true,
+  "conformal_nominal_coverage": 0.9,
+  "conformal_empirical_coverage": 0.9286,
+  "conformal_mean_interval_width": 151.9332,
+  "elapsed_seconds": 6.09
+}

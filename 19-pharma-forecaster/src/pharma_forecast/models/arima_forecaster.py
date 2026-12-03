@@ -374,7 +374,7 @@ class ARIMAForecaster:
 
         alpha = 1.0 - (confidence_level or self.confidence_level)
 
-        forecast_obj = self._fit_result.get_forecast(steps=steps, exog=exog, alpha=alpha)
+        forecast_obj = self._fit_result.get_forecast(steps=steps, exog=exog)
         forecast_mean = forecast_obj.predicted_mean
         conf_int = forecast_obj.conf_int(alpha=alpha)
 

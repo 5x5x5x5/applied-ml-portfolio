@@ -392,7 +392,7 @@ class ForecastMonitor:
                 window_size=ws,
             )
 
-        reference = series.iloc[-2 * ws : -ws].values
+        reference = series.iloc[:-ws].values
         current = series.iloc[-ws:].values
 
         ks_stat, p_value = stats.ks_2samp(reference, current)
