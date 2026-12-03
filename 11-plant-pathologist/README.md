@@ -76,6 +76,16 @@ pytest tests/ -v
   pyproject.toml
 ```
 
+## Verified GPU Benchmark (Makerere Field Leaf Pathology)
+
+Evaluated on real field leaf pathology images (`AI-Lab-Makerere/beans`: `1,034` train / `133` val / `128` test across *angular leaf spot*, *bean rust*, and *healthy*) on Tesla T4 GPU (`benchmarks/results.json`), pairing fine-tuned ResNet-18 with held-out LBFGS temperature scaling and OOD detection (`plant_pathologist.models.calibration`):
+
+| Metric | Result |
+|---|---|
+| Test Accuracy / Macro-F1 (6 epochs) | **96.09% / 0.9614** |
+| Expected Calibration Error (Uncalibrated → Calibrated, $T=1.26$) | **`0.0243` → `0.0078`** (`3.1×` reduction) |
+| Out-of-Distribution Rejection AUROC (Calibrated MSP) | **`0.9738`** |
+
 ## Disclaimer
 
 This tool is for educational and preliminary screening purposes. Always consult a certified plant pathologist or agricultural extension agent for definitive diagnosis and treatment decisions.

@@ -1,0 +1,17 @@
+{
+  "hardware": "Tesla T4 (Google Colab GPU)",
+  "dataset": "AI-Lab-Makerere/beans (real field leaf pathology: angular_leaf_spot, bean_rust, healthy)",
+  "n_train": 1034,
+  "n_val": 133,
+  "n_test": 128,
+  "architecture": "ResNet-18 (ImageNet pretrained -> fine-tuned 6 epochs)",
+  "test_accuracy": 0.9609,
+  "test_macro_f1": 0.9614,
+  "learned_temperature": 1.2648,
+  "uncalibrated_ece": 0.0243,
+  "calibrated_ece": 0.0078,
+  "uncalibrated_nll": 0.1035,
+  "calibrated_nll": 0.1029,
+  "ood_rejection_auroc_msp": 0.9738,
+  "elapsed_seconds": 59.03
+}
