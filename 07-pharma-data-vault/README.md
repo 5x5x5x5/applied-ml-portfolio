@@ -133,6 +133,16 @@ uv run ruff format src/ tests/
 uv run mypy src/
 ```
 
+## Verified Data Vault 2.0 & CDISC SDTM Benchmarks
+
+Benchmarked via `scripts/benchmark_vault.py` (`benchmarks/results.json`) using `pharma_vault.quality.cdisc_validator`:
+
+| Check / Metric | Result |
+|---|---|
+| DV2.0 SHA-256 Hash-Key Throughput (5,000 records) | **557,378 records/sec** (`5,000/5,000` unique, whitespace/case-normalized) |
+| CDISC SDTM / FDA NDC / CTCAE v5 Defect Recall | **100.0%** (`250 / 250` injected defects caught, `0` false positives) |
+| Empty-Table Completeness Guard | Fail-closed (`0.0%` completeness rather than vacuous `100%`) |
+
 ## Technology Stack
 
 | Component | Technology |

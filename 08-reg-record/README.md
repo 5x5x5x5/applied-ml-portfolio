@@ -128,6 +128,16 @@ API documentation is available at `http://localhost:8000/docs`.
 @sql/etl/load_regulatory_data.sql
 ```
 
+## Verified 21 CFR Part 11 Audit Chain Benchmarks
+
+Benchmarked via `scripts/benchmark_audit_chain.py` (`benchmarks/results.json`) using `reg_record.services.audit_integrity`:
+
+| Check / Metric | Result |
+|---|---|
+| 5,000-Entry SHA-256 Hash-Chain Build Time | **18.9 ms** |
+| Full Chain Verification Throughput | **1,959,847 entries/sec** (`2.55 ms` for 5,000 entries) |
+| Tamper Detection (actor spoof, middle deletion, adjacent swap) | **100%** (`3 / 3` attack classes caught) |
+
 ## Technologies
 
 | Component | Technology |

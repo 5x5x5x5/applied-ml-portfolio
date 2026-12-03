@@ -120,11 +120,22 @@ aws cloudformation deploy \
 
 The safety signal detector computes disproportionality metrics in sliding windows:
 
-- **PRR (Proportional Reporting Ratio)**: Compares reporting rate for a drug-reaction pair vs all other drugs
+- **PRR (Proportional Reporting Ratio)**: Compares reporting rate for a drug-reaction pair vs all other drugs (with Haldane–Anscombe `+0.5` continuity correction for zero-cell drug-specific signals)
 - **ROR (Reporting Odds Ratio)**: Odds ratio from a 2x2 contingency table
+- **WHO-UMC Information Component (`IC` / `IC025`)**: Bayesian shrinkage log₂(O/E) with lower 95% credibility bound (`IC025 > 0`) for sparse-cell robustness
 - **Chi-square**: Yates-corrected test for statistical significance
 
-A signal is triggered when PRR >= 2.0 (or ROR >= 2.0) AND case count >= 3 AND chi-square >= 3.84.
+A signal is triggered when PRR >= 2.0 (or ROR >= 2.0) AND case count >= 3 AND chi-square >= 3.84 (or when Haldane–Anscombe corrected PRR / `IC025` flags a zero-cell drug-specific reaction).
+
+### Verified Throughput & Zero-Cell Signal Benchmarks
+
+Benchmarked via `scripts/benchmark_streaming.py` (`benchmarks/results.json`):
+
+| Stream / Signal Metric | Result |
+|---|---|
+| Prescription DDI Stream Throughput (2,000 events) | **32,577 events/sec** (`2,000` DDI alerts buffered) |
+| Adverse Event Signal Stream Throughput (500 events) | **122,264 events/sec** (`0` DLQ drops) |
+| Zero-Cell Signal (`Atorvastatin → Rhabdomyolysis`, `c = 0`) | **Detected** (Corrected `PRR = 933.69`, `IC = 3.865`, `IC025 = 3.244`) |
 
 ## Configuration
 

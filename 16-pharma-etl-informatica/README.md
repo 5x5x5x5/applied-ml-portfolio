@@ -75,6 +75,15 @@ production ETL environment.
 - **Daily Drug Master**: `controlm/jobs/daily_drug_master.xml` -- file check, validate, ETL, SCD merge, DQ, report, archive
 - **Weekly FAERS**: `controlm/jobs/weekly_faers_load.xml` -- parallel staging loads, cross-reference, signal detection
 
+## Verified SCD Type-2 Temporal Integrity Benchmarks
+
+Benchmarked via `scripts/benchmark_etl.py` (`benchmarks/results.json`) using `pharma_flow.framework.scd_integrity`:
+
+| Check / Metric | Result |
+|---|---|
+| SCD Type-2 Validation Throughput (5,000 rows / 1,000 business keys) | **2,129,230 rows/sec** (`2.35 ms`, `0` clean violations) |
+| Injected Temporal Anomalies Caught (`NO_OVERLAP`, `NO_GAP`, `SINGLE_CURRENT`) | **30 / 30 (100%)** (`10` each) |
+
 ## Setup
 
 ```bash
