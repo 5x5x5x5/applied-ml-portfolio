@@ -91,54 +91,64 @@ _KNOWN_DRUGS: dict[str, dict[str, Any]] = {
 
 
 def _parse_smiles_lightweight(smiles: str) -> dict[str, Any]:
-    """Parse a SMILES string to estimate basic molecular properties.
+    """Compute molecular descriptors from SMILES using RDKit when available, with aromatic-aware fallback."""
+    try:
+        from rdkit import Chem
+        from rdkit.Chem import Descriptors, FilterCatalog, QED, rdMolDescriptors
 
-    This is an approximation -- for production use you would want RDKit.
-    """
-    # Count atoms
+        mol = Chem.MolFromSmiles(smiles)
+        if mol is not None and mol.GetNumAtoms() > 0:
+            params = FilterCatalog.FilterCatalogParams()
+            params.AddCatalog(FilterCatalog.FilterCatalogParams.FilterCatalogs.PAINS)
+            catalog = FilterCatalog.FilterCatalog(params)
+            pains_matches = [entry.GetDescription() for entry in catalog.GetMatches(mol)]
+            return {
+                "molecular_weight": round(float(Descriptors.MolWt(mol)), 2),
+                "logp": round(float(Descriptors.MolLogP(mol)), 2),
+                "hbd": int(rdMolDescriptors.CalcNumHBD(mol)),
+                "hba": int(rdMolDescriptors.CalcNumHBA(mol)),
+                "tpsa": round(float(Descriptors.TPSA(mol)), 2),
+                "rotatable_bonds": int(rdMolDescriptors.CalcNumRotatableBonds(mol)),
+                "num_rings": int(rdMolDescriptors.CalcNumRings(mol)),
+                "num_heavy_atoms": int(mol.GetNumHeavyAtoms()),
+                "qed": round(float(QED.qed(mol)), 4),
+                "pains_alerts": pains_matches,
+                "backend": "rdkit",
+            }
+    except Exception:
+        pass
+
+    # Aromatic-aware lightweight fallback when RDKit is unavailable
     atom_counts: dict[str, int] = {}
-    # Explicit atoms in brackets: [NH], [O-], etc.
     bracket_atoms = re.findall(r"\[([A-Z][a-z]?)", smiles)
     for a in bracket_atoms:
         atom_counts[a] = atom_counts.get(a, 0) + 1
 
-    # Organic subset atoms (not in brackets)
-    clean = re.sub(r"\[.*?\]", "", smiles)  # Remove bracket atoms
-    for atom in ["Cl", "Br", "Si"]:  # Two-letter atoms first
+    clean = re.sub(r"\[.*?\]", "", smiles)
+    for atom in ["Cl", "Br", "Si"]:
         count = clean.count(atom)
         if count:
             atom_counts[atom] = atom_counts.get(atom, 0) + count
             clean = clean.replace(atom, "")
     for atom in ["C", "N", "O", "S", "F", "I", "P", "B"]:
-        count = clean.count(atom)
+        count = clean.count(atom) + clean.count(atom.lower())
         if count:
             atom_counts[atom] = atom_counts.get(atom, 0) + count
 
-    # Estimate molecular weight
     mw = sum(_ATOM_WEIGHTS.get(a, 12.0) * c for a, c in atom_counts.items())
-    # Add implicit hydrogens estimate
     carbon_count = atom_counts.get("C", 0)
     nitrogen_count = atom_counts.get("N", 0)
     oxygen_count = atom_counts.get("O", 0)
     h_estimate = max(0, carbon_count * 2 + 2 - smiles.count("=") * 2 - smiles.count("#") * 4)
     mw += h_estimate * 1.008
 
-    # Count rings (approximate: number of ring closures in SMILES)
     ring_closures = len(re.findall(r"\d", smiles))
-    num_rings = ring_closures // 2  # Each ring has an opening and closing digit
-
-    # Rotatable bonds estimate (single bonds between heavy atoms, not in rings)
-    single_bonds = clean.count("-") + carbon_count  # rough
+    num_rings = ring_closures // 2
+    single_bonds = clean.count("-") + carbon_count
     rotatable_bonds = max(0, single_bonds - num_rings * 2 - 5)
-
-    # Hydrogen bond donors (NH, OH, NH2)
     hbd = smiles.count("N") + smiles.count("O") - smiles.count("n") - smiles.count("=O")
     hbd = max(0, min(hbd, nitrogen_count + oxygen_count))
-
-    # Hydrogen bond acceptors (N and O atoms)
     hba = nitrogen_count + oxygen_count
-
-    # LogP estimate (Wildman-Crippen-like fragment approach, simplified)
     logp = (
         carbon_count * 0.5
         - oxygen_count * 1.0
@@ -150,8 +160,6 @@ def _parse_smiles_lightweight(smiles: str) -> dict[str, Any]:
         - h_estimate * 0.01
         + num_rings * 0.3
     )
-
-    # TPSA estimate (topological polar surface area)
     tpsa = nitrogen_count * 26.0 + oxygen_count * 20.0 + atom_counts.get("S", 0) * 28.0
 
     return {
