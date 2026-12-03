@@ -1,6 +1,6 @@
 # Clinical Trial EDA & Biomarker Discovery
 
-Notebook-driven exploratory data analysis of a synthetic Phase III trial for a novel anti-inflammatory compound (RX-7281) vs placebo. Demonstrates the biostatistics workflow behind trial readouts: baseline balance checks, hypothesis testing, subgroup analysis, and ML-based biomarker discovery.
+Notebook-driven exploratory data analysis of a synthetic Phase III trial for a novel anti-inflammatory compound (RX-7281) vs placebo. Demonstrates the biostatistics workflow behind trial readouts: baseline balance checks, hypothesis testing, subgroup analysis, predictive treatment×biomarker interaction screening (BH-FDR), and Kaplan–Meier / Cox PH survival analysis.
 
 ## Notebooks
 
@@ -37,8 +37,8 @@ uv run pytest tests/
 ## Key Dependencies
 
 - pandas + numpy + scipy (analysis and statistics)
-- scikit-learn + shap (biomarker discovery and interpretability)
-- lifelines (survival analysis)
+- pandas + numpy + scipy + statsmodels (analysis, OLS interaction screening, BH-FDR)
+- lifelines (Kaplan–Meier curves, log-rank test, Cox proportional hazards)
 - matplotlib + seaborn (visualization)
 - jupyter (notebooks)
 

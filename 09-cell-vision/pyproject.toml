@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 authors = [
-    {name = "Danny", email = "danny@example.com"},
+    {name = "Daniel Siegle", email = "hello@possiblefutures.bio"},
 ]
 keywords = ["microscopy", "cell-classification", "deep-learning", "pytorch", "biology"]
 classifiers = [

@@ -85,6 +85,13 @@ class TestDrugMasterPipeline:
         stats = session.execute()
         assert stats.status == SessionStatus.SUCCEEDED
 
+        # SCD Type-2 must not be insert-only: every changed natural key produces
+        # a new current version (an INSERT) AND expires its prior version (an
+        # UPDATE). Before the Router-drops-changes fix, target_rows_updated was
+        # always 0 because changed rows never reached the target.
+        assert stats.target_rows_updated > 0, "changed records must expire prior versions"
+        assert stats.target_rows_written > 0, "new current versions must be inserted"
+
 
 class TestDrugMasterHelpers:
     def test_validate_ndc_valid(self) -> None:

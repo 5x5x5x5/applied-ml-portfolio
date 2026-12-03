@@ -4,7 +4,14 @@ A conservation biology toolkit that combines deep learning with ecological analy
 
 ## Overview
 
-WildEye processes camera trap images through a MobileNetV3-based multi-label classifier to identify 22+ North American wildlife species, then feeds detection data into ecological analytics pipelines for biodiversity assessment. Designed for deployment on AWS with Docker, it supports both cloud-scale processing and edge inference via ONNX export.
+WildEye processes camera trap images through a MobileNetV3-based multi-label classifier over 22+ North American wildlife species, then feeds detection data into ecological analytics pipelines for biodiversity assessment. Designed for deployment on AWS with Docker, it supports both cloud-scale processing and edge inference via ONNX export.
+
+> **Model status.** The repository ships the full classifier architecture and a
+> real training pipeline (`scripts/train_model.py`), but **not** a trained
+> checkpoint (no wildlife dataset is bundled). Until you train one and point the
+> API at it via `WILDEYE_CHECKPOINT`, the classification head has random weights;
+> the `/classify` endpoint runs but returns `model_trained: false` and a warning,
+> and its species predictions are meaningless. See **Training the model** below.
 
 ### Supported Species
 
@@ -89,6 +96,43 @@ streamlit run app.py
 pytest tests/ -v
 pytest tests/ -v -m "not slow"  # Skip slow tests (ONNX export)
 ```
+
+## Training the model
+
+`scripts/train_model.py` is a complete transfer-learning pipeline: it fine-tunes
+the MobileNetV3-Large backbone + head on labelled camera-trap images and writes a
+checkpoint that the API and `load_classifier` consume.
+
+1. Obtain a labelled dataset. Public camera-trap collections on
+   [LILA.science](https://lila.science) (e.g. Snapshot Serengeti, Caltech Camera
+   Traps) or iWildCam work well. Arrange it as an `ImageFolder` — one sub-directory
+   per class, named to match `wild_eye.SPECIES_LABELS`:
+
+   ```
+   data/deer/*.jpg   data/black_bear/*.jpg   data/empty/*.jpg   ...
+   ```
+
+2. Train and save a checkpoint:
+
+   ```bash
+   python scripts/train_model.py --data-dir /path/to/data --epochs 15 \
+       --output models/wildeye_classifier.pt
+   # --freeze-backbone trains only the head (faster); --help lists all options
+   ```
+
+   Training reports per-epoch validation macro-F1 and top-1 accuracy and keeps the
+   best checkpoint.
+
+3. Serve the trained model:
+
+   ```bash
+   export WILDEYE_CHECKPOINT=models/wildeye_classifier.pt
+   uvicorn wild_eye.api.main:app --reload
+   ```
+
+   With a checkpoint present, `/classify` returns `model_trained: true` and no
+   warning. Without one, it falls back to an untrained head and flags every
+   response accordingly.
 
 ## API Endpoints
 

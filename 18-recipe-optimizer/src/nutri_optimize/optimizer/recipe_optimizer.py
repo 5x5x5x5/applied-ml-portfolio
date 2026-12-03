@@ -240,11 +240,12 @@ class RecipeOptimizer:
                 success=False,
             )
 
-        orig_taste = self._taste.recipe_taste_score(ingredient_names)
-        orig_completeness = self._predictor.overall_completeness_score(orig_nutrition, num_servings)
-
         # Set up optimization variables (ingredient quantities)
         x0 = np.array([ingredients[name] for name in ingredient_names])
+
+        # Quantity-aware taste baseline (depends on the original gram vector)
+        orig_taste = self._taste.recipe_taste_score_weighted(ingredient_names, x0.tolist())
+        orig_completeness = self._predictor.overall_completeness_score(orig_nutrition, num_servings)
         original_total = x0.sum()
 
         # Bounds: each ingredient between 5% and 300% of original quantity
@@ -274,14 +275,20 @@ class RecipeOptimizer:
                 recipe, ingredient_names, weights, num_servings, orig_taste
             )
 
-        # Run SLSQP optimization
+        # Run SLSQP optimization.
+        # The optimization variables are ingredient masses in grams (order
+        # 1-1000), so the finite-difference step used to estimate the
+        # gradient must be gram-scale. SciPy's default ``eps`` (~1.5e-8) is
+        # negligible against these magnitudes, which makes the numerical
+        # gradient read as zero and leaves the optimizer stuck at x0. A
+        # 1-gram step yields meaningful gradients so SLSQP actually moves.
         result = minimize(
             objective,
             x0,
             method="SLSQP",
             bounds=bounds,
             constraints=constraints,
-            options={"maxiter": max_iterations, "ftol": 1e-8},
+            options={"maxiter": max_iterations, "ftol": 1e-8, "eps": 1.0},
         )
 
         # Build optimized recipe
@@ -291,7 +298,9 @@ class RecipeOptimizer:
         if opt_nutrition is None:
             opt_nutrition = orig_nutrition
 
-        opt_taste = self._taste.recipe_taste_score(ingredient_names)
+        opt_taste = self._taste.recipe_taste_score_weighted(
+            ingredient_names, [float(v) for v in result.x]
+        )
         opt_completeness = self._predictor.overall_completeness_score(opt_nutrition, num_servings)
 
         cal_change = 0.0
@@ -370,8 +379,12 @@ class RecipeOptimizer:
         fiber_target = 7.0  # ~25% of daily 28g per meal
         fiber_cost = -weights.get("fiber_weight", 1.0) * min(1.0, per_serving_fiber / fiber_target)
 
-        # Taste preservation: penalize deviation from original taste score
-        taste_score = self._taste.recipe_taste_score(ingredient_names)
+        # Taste preservation: penalize deviation from original taste score.
+        # The weighted taste score is a function of the ingredient quantities
+        # (recipe.values()), so this term genuinely varies as SLSQP moves the
+        # gram vector, letting taste be co-optimized against nutrition.
+        grams = [recipe[name] for name in ingredient_names]
+        taste_score = self._taste.recipe_taste_score_weighted(ingredient_names, grams)
         taste_cost = weights.get("taste_weight", 1.0) * max(0, (original_taste - taste_score)) ** 2
 
         # Saturated fat penalty

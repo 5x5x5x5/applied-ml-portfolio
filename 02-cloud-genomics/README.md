@@ -1,6 +1,8 @@
 # CloudGenomics - Genomic Variant Classification Service
 
-ML-powered classification of genetic variants (SNPs, indels) into ACMG/AMP categories (**benign**, **likely benign**, **VUS**, **likely pathogenic**, **pathogenic**) deployed on AWS with HIPAA-compliant security and DataDog monitoring.
+ML-powered classification of genetic variants (SNPs, indels) into ACMG/AMP categories (**benign**, **likely benign**, **VUS**, **likely pathogenic**, **pathogenic**) deployed on AWS with a HIPAA-aligned security design and DataDog monitoring.
+
+> **Scope note:** This is a portfolio/demo project. It ships an encryption and audit-logging module (`security/encryption.py`) that demonstrates a HIPAA-aligned design (KMS envelope encryption, field-level encryption, audit trail), but that module is **not yet wired into the demo FastAPI app** -- the API layer currently exposes classification/monitoring/pipeline endpoints only. The security controls below describe the intended production design; treat "HIPAA-compliant" as "HIPAA-aligned design, not an audited/certified deployment."
 
 ## Architecture Overview
 
@@ -37,9 +39,11 @@ ML-powered classification of genetic variants (SNPs, indels) into ACMG/AMP categ
 
 **Key design decisions:**
 - **Private subnets only** -- no public internet access; all AWS service access via VPC endpoints
-- **Envelope encryption** -- KMS-managed keys with AES-256-GCM for genomic data at rest
+- **Envelope encryption** -- KMS-managed keys with AES-256-GCM for genomic data at rest. A local (non-KMS) dev fallback wraps each data key under a KEK derived (PBKDF2-HMAC-SHA256) from an out-of-band `LOCAL_MASTER_KEY`; the ciphertext envelope alone cannot be decrypted, and the fallback refuses to run if no master key is configured
 - **Field-level encryption** -- PHI fields encrypted individually within classification records
-- **HIPAA audit trail** -- every encrypt/decrypt/access operation is logged
+- **HIPAA-aligned audit trail** -- every encrypt/decrypt/access operation is logged
+
+> These controls live in `security/encryption.py` and are exercised by the module's own tests; they are **not currently invoked by the demo API** (`api/main.py`).
 
 ## Components
 

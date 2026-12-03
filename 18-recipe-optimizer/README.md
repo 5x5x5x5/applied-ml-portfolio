@@ -5,7 +5,7 @@ Modify recipes for optimal nutrition while preserving taste. Combines pharmaceut
 ## What It Does
 
 - **Nutritional Analysis**: Complete macro/micronutrient breakdown with DRI (Daily Reference Intake) scoring
-- **Recipe Optimization**: Multi-objective optimization using scipy SLSQP to balance nutrition, calories, and taste
+- **Recipe Optimization**: Multi-objective optimization using scipy SLSQP to balance nutrition, calories, and taste. The taste term is quantity-aware: it penalizes how far the optimized recipe's *mass-weighted* flavor balance and ingredient-pairing scores drift from the original, so SLSQP genuinely trades nutrition against flavor as it adjusts gram amounts (rather than treating taste as a constant)
 - **Ingredient Substitution**: Smart alternatives respecting dietary restrictions (vegan, gluten-free, allergen-free)
 - **Meal Planning**: Weekly meal plans optimized for nutritional completeness and variety
 - **Allergen Detection**: FDA Big 9 allergen identification from ingredient lists

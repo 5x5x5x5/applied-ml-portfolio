@@ -272,7 +272,7 @@ class ForecastPipeline:
         n_missing = series.isna().sum()
         if n_missing > 0:
             logger.warning("missing_values_detected", series_id=series_id, n_missing=int(n_missing))
-            series = series.interpolate(method="time").fillna(method="bfill").fillna(method="ffill")
+            series = series.interpolate(method="time").bfill().ffill()
 
         # Detect and handle outliers using IQR method
         q1, q3 = series.quantile(0.25), series.quantile(0.75)

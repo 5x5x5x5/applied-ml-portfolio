@@ -1,6 +1,6 @@
 # ProteinExplorer
 
-Interactive Protein Structure Analysis Tool combining bioinformatics, machine learning, and full-stack development for protein sequence analysis and structure prediction visualization.
+Interactive Protein Structure Analysis Tool combining classical bioinformatics algorithms, biophysical heuristics, and full-stack development for protein sequence analysis and structure prediction visualization. Predictions use established methods (Needleman-Wunsch, Chou-Fasman, Kyte-Doolittle, and statistical potentials) rather than machine-learned models.
 
 ## Features
 

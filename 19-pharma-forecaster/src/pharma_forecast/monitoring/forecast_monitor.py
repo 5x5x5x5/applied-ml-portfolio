@@ -392,7 +392,11 @@ class ForecastMonitor:
                 window_size=ws,
             )
 
-        reference = series.iloc[:-ws].values
+        # Compare the earliest window (baseline reference) against the most
+        # recent window. Using two adjacent trailing windows misses drift that
+        # occurred earlier in the series -- e.g. a mean shift at the midpoint of
+        # a 2*ws series would leave both trailing windows on the shifted side.
+        reference = series.iloc[:ws].values
         current = series.iloc[-ws:].values
 
         ks_stat, p_value = stats.ks_2samp(reference, current)

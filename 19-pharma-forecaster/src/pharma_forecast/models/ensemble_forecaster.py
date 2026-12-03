@@ -411,6 +411,63 @@ class EnsembleForecaster:
         logger.info("ensemble_fitted", weights=self._weights)
         return self
 
+    def _residual_sigma(self) -> float:
+        """Fallback per-step uncertainty when cross-model spread is unavailable.
+
+        Uses the std of the training series' first differences as a robust proxy
+        for one-step noise, so intervals stay finite and non-degenerate even when
+        only a single base model is active.
+        """
+        if self._training_data is None or len(self._training_data) < 3:
+            return 1.0
+        sigma = float(self._training_data.diff().dropna().std())
+        if not np.isfinite(sigma) or sigma <= 0:
+            level = float(self._training_data.abs().mean())
+            sigma = max(level * 0.1, 1.0)
+        return sigma
+
+    def _generate_base_forecast(
+        self, kind: str, steps: int, target_index: pd.Index
+    ) -> pd.Series | None:
+        """Best-effort ARIMA/Prophet forecast generated from the training data.
+
+        Returns a Series aligned positionally to ``target_index`` (the ML forecast
+        horizon), or None if the model family is unavailable or fails to fit -- in
+        which case the ensemble simply combines whatever base models remain.
+        """
+        if self._training_data is None:
+            return None
+        try:
+            if kind == "arima":
+                from pharma_forecast.models.arima_forecaster import ARIMAForecaster
+
+                model = ARIMAForecaster(confidence_level=self.confidence_level)
+                model.fit(self._training_data)
+                values = np.asarray(model.predict(steps=steps).forecast, dtype=float)
+            elif kind == "prophet":
+                from pharma_forecast.models.prophet_forecaster import ProphetForecaster
+
+                freq = "D"
+                if isinstance(self._training_data.index, pd.DatetimeIndex):
+                    freq = pd.infer_freq(self._training_data.index) or "D"
+                train_df = pd.DataFrame(
+                    {"ds": self._training_data.index, "y": self._training_data.to_numpy()}
+                )
+                model = ProphetForecaster()
+                model.fit(train_df)
+                forecast_df = model.predict(periods=steps, freq=freq).forecast
+                values = np.asarray(forecast_df["yhat"].to_numpy()[-steps:], dtype=float)
+            else:
+                return None
+        except Exception as exc:  # noqa: BLE001 - base models are optional
+            logger.warning("base_model_unavailable", model=kind, error=str(exc))
+            return None
+
+        values = values[:steps]
+        if len(values) < len(target_index):
+            return None
+        return pd.Series(values[: len(target_index)], index=target_index)
+
     def predict(
         self,
         steps: int,
@@ -438,7 +495,15 @@ class EnsembleForecaster:
 
         individual_forecasts: dict[str, pd.Series] = {"ml": ml_forecast}
 
-        # Use provided forecasts or fallback to ML only
+        # Auto-generate ARIMA/Prophet forecasts when the caller did not supply
+        # them, so the ensemble genuinely combines all three model families
+        # instead of silently collapsing to ML-only. Generation is best-effort:
+        # a missing dependency or fit failure degrades gracefully.
+        if arima_forecast is None:
+            arima_forecast = self._generate_base_forecast("arima", steps, ml_forecast.index)
+        if prophet_forecast is None:
+            prophet_forecast = self._generate_base_forecast("prophet", steps, ml_forecast.index)
+
         if arima_forecast is not None:
             individual_forecasts["arima"] = arima_forecast
         if prophet_forecast is not None:
@@ -461,9 +526,17 @@ class EnsembleForecaster:
         if active_weight_total > 0:
             combined /= active_weight_total
 
-        # Compute confidence intervals from forecast spread
+        # Compute confidence intervals from cross-model spread. With a single
+        # active model (or coincidentally identical models) the cross-model std
+        # is undefined (NaN) or zero, so fall back to a residual-based sigma to
+        # keep intervals finite and non-degenerate.
         forecast_matrix = pd.DataFrame(individual_forecasts)
-        forecast_std = forecast_matrix.std(axis=1)
+        fallback_sigma = self._residual_sigma()
+        if forecast_matrix.shape[1] >= 2:
+            forecast_std = forecast_matrix.std(axis=1).fillna(fallback_sigma)
+            forecast_std = forecast_std.where(forecast_std > 0, fallback_sigma)
+        else:
+            forecast_std = pd.Series(fallback_sigma, index=combined.index)
         z_score = 1.96  # ~95% CI
         if self.confidence_level == 0.99:
             z_score = 2.576

@@ -200,8 +200,8 @@ class Session:
             self.stats.source_rows_read = len(df)
             log.info("sources_read", total_rows=self.stats.source_rows_read)
 
-            # Build context with extra sources for Joiners
-            context: dict[str, Any] = {}
+            # Build context with extra sources for Joiners and runtime params
+            context: dict[str, Any] = {"params": params}
             for i, extra_df in enumerate(source_dfs[1:], start=1):
                 src_name = self.mapping.sources[i].name
                 context[src_name] = extra_df
