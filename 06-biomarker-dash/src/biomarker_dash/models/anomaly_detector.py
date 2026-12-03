@@ -64,8 +64,46 @@ class PatientBaseline:
         return float(np.std(self.values, ddof=1)) if len(self.values) > 1 else 1.0
 
     @property
+    def median(self) -> float:
+        return float(np.median(self.values)) if self.values else 0.0
+
+    @property
+    def mad_sigma(self) -> float:
+        """Consistent MAD estimator of standard deviation (1.4826 * MAD)."""
+        if len(self.values) < 2:
+            return 1.0
+        med = float(np.median(self.values))
+        mad = float(np.median(np.abs(np.asarray(self.values) - med)))
+        return max(1.4826 * mad, self.std * 0.25, 1e-6)
+
+    @property
     def count(self) -> int:
         return len(self.values)
+
+
+class TwoSidedCUSUM:
+    """Page's two-sided CUSUM control chart for detecting sustained subtle shifts.
+
+    Detects persistent clinical drift (e.g., creeping creatinine signaling AKI)
+    even while individual readings remain within population reference ranges.
+    """
+
+    def __init__(self, slack_k: float = 0.5, threshold_h: float = 4.5) -> None:
+        self.slack_k = slack_k
+        self.threshold_h = threshold_h
+        self.pos_sum: float = 0.0
+        self.neg_sum: float = 0.0
+
+    def update(self, standardized_z: float) -> tuple[bool, float]:
+        """Update CUSUM statistics with a standardized residual; return (alarm, max_stat)."""
+        self.pos_sum = max(0.0, self.pos_sum + standardized_z - self.slack_k)
+        self.neg_sum = max(0.0, self.neg_sum - standardized_z - self.slack_k)
+        stat = max(self.pos_sum, self.neg_sum)
+        return stat >= self.threshold_h, stat
+
+    def reset(self) -> None:
+        self.pos_sum = 0.0
+        self.neg_sum = 0.0
 
 
 class AnomalyDetector:
@@ -88,6 +126,10 @@ class AnomalyDetector:
         self._multivariate_data: dict[str, list[dict[str, float]]] = defaultdict(list)
         # Track which biomarker types a patient has data for
         self._patient_biomarker_types: dict[str, set[str]] = defaultdict(set)
+        # patient_id -> biomarker_type -> TwoSidedCUSUM
+        self._cusum: dict[str, dict[str, TwoSidedCUSUM]] = defaultdict(
+            lambda: defaultdict(TwoSidedCUSUM)
+        )
 
     def detect(
         self,
@@ -96,27 +138,33 @@ class AnomalyDetector:
     ) -> AnomalyResult:
         """Run all anomaly detection methods and return combined result.
 
-        The most severe finding across all methods is returned.
+        Scores against the PRIOR patient baseline before updating it to avoid
+        outlier masking bias, and runs robust Modified Z-score + two-sided CUSUM
+        alongside range checks and multivariate Isolation Forest.
         """
         results: list[AnomalyResult] = []
-
-        # Update baseline
         baseline = self._baselines[reading.patient_id][reading.biomarker_type.value]
-        baseline.add(reading.value, reading.timestamp.timestamp())
-
-        # Update multivariate tracking
-        self._patient_biomarker_types[reading.patient_id].add(reading.biomarker_type.value)
 
         # Method 1: Range-based detection
         range_result = self._range_based_detection(reading, patient_context)
         results.append(range_result)
 
-        # Method 2: Z-score detection (needs sufficient baseline)
+        # Method 2: Robust Z-score & CUSUM against PRIOR baseline (no self-masking!)
         if baseline.count >= MIN_SAMPLES_FOR_BASELINE:
             zscore_result = self._zscore_detection(reading, baseline)
             results.append(zscore_result)
+            cusum_result = self._cusum_detection(reading, baseline)
+            if cusum_result is not None:
+                results.append(cusum_result)
+
+        # Update baseline AFTER scoring (skip extreme >5-sigma spikes to protect baseline)
+        if baseline.count < MIN_SAMPLES_FOR_BASELINE or (
+            abs(reading.value - baseline.median) / max(baseline.mad_sigma, 1e-6) < 5.0
+        ):
+            baseline.add(reading.value, reading.timestamp.timestamp())
 
         # Method 3: Isolation Forest (needs multivariate data)
+        self._patient_biomarker_types[reading.patient_id].add(reading.biomarker_type.value)
         self._update_multivariate_data(reading)
         if_result = self._isolation_forest_detection(reading)
         if if_result is not None:
@@ -171,14 +219,26 @@ class AnomalyDetector:
             else:
                 deviation_pct = (value - high) / range_width
 
-            if deviation_pct > 0.5:
+            if deviation_pct > 0.60:
                 severity = AlertSeverity.CRITICAL
-            elif deviation_pct > 0.3:
+            elif deviation_pct > 0.35:
                 severity = AlertSeverity.HIGH
-            elif deviation_pct > 0.15:
+            elif deviation_pct > 0.20:
                 severity = AlertSeverity.MEDIUM
             else:
                 severity = AlertSeverity.LOW
+
+        # Strictly monotonic anomaly score in [0, 1):
+        # [0.0, 0.5] within normal range; (0.5, 1.0) smoothly increasing with out-of-range deviation
+        half_width = (high - low) / 2.0
+        if half_width > 0:
+            if not is_anomaly:
+                anomaly_score = 0.5 * (abs(value - (low + high) / 2.0) / half_width)
+            else:
+                excess = (low - value) if value < low else (value - high)
+                anomaly_score = float(0.5 + 0.5 * (1.0 - np.exp(-excess / max(half_width, 1e-6))))
+        else:
+            anomaly_score = 0.0
 
         explanation = ""
         if is_anomaly:
@@ -201,9 +261,7 @@ class AnomalyDetector:
             biomarker_type=reading.biomarker_type,
             value=value,
             is_anomaly=is_anomaly,
-            anomaly_score=min(1.0, abs(value - (low + high) / 2) / ((high - low) / 2))
-            if (high - low) > 0
-            else 0.0,
+            anomaly_score=round(anomaly_score, 6),
             severity=severity,
             detection_method="range_based",
             explanation=explanation,
@@ -235,8 +293,10 @@ class AnomalyDetector:
         reading: BiomarkerReading,
         baseline: PatientBaseline,
     ) -> AnomalyResult:
-        """Detect anomalies via Z-score against patient-specific baseline."""
-        z = abs(reading.value - baseline.mean) / max(baseline.std, 1e-6)
+        """Detect anomalies via robust Modified Z-score (Median/MAD) + classical Z-score."""
+        z_classic = abs(reading.value - baseline.mean) / max(baseline.std, 1e-6)
+        z_robust = abs(reading.value - baseline.median) / max(baseline.mad_sigma, 1e-6)
+        z = max(z_classic, z_robust)
 
         is_anomaly = False
         severity = AlertSeverity.INFO
@@ -247,8 +307,8 @@ class AnomalyDetector:
                 break
 
         explanation = (
-            f"Z-score {z:.2f} (patient baseline: mean={baseline.mean:.2f}, "
-            f"std={baseline.std:.2f}, n={baseline.count})"
+            f"Z-score {z:.2f} (classic={z_classic:.2f}, robust_mad={z_robust:.2f}; "
+            f"prior baseline: median={baseline.median:.2f}, mad_sigma={baseline.mad_sigma:.2f}, n={baseline.count})"
         )
         if is_anomaly:
             explanation = f"Unusual value detected - {explanation}"
@@ -261,10 +321,37 @@ class AnomalyDetector:
             biomarker_type=reading.biomarker_type,
             value=reading.value,
             is_anomaly=is_anomaly,
-            anomaly_score=min(1.0, z / 5.0),
+            anomaly_score=float(1.0 - np.exp(-z / 3.0)),
             severity=severity,
             detection_method="zscore",
             explanation=explanation,
+            timestamp=reading.timestamp,
+            normal_range=(low, high),
+        )
+
+    def _cusum_detection(
+        self,
+        reading: BiomarkerReading,
+        baseline: PatientBaseline,
+    ) -> AnomalyResult | None:
+        """Detect sustained subtle mean shifts via Page's two-sided CUSUM chart."""
+        signed_z = (reading.value - baseline.median) / max(baseline.mad_sigma, 1e-6)
+        cusum = self._cusum[reading.patient_id][reading.biomarker_type.value]
+        alarm, stat = cusum.update(signed_z)
+        if not alarm:
+            return None
+        low, high = NORMAL_RANGES.get(reading.biomarker_type, (0.0, 1000.0))
+        severity = AlertSeverity.HIGH if stat >= 7.0 else AlertSeverity.MEDIUM
+        return AnomalyResult(
+            reading_id=reading.reading_id,
+            patient_id=reading.patient_id,
+            biomarker_type=reading.biomarker_type,
+            value=reading.value,
+            is_anomaly=True,
+            anomaly_score=float(1.0 - np.exp(-stat / 5.0)),
+            severity=severity,
+            detection_method="cusum",
+            explanation=f"Sustained shift detected via two-sided CUSUM (S={stat:.2f}, z={signed_z:.2f})",
             timestamp=reading.timestamp,
             normal_range=(low, high),
         )

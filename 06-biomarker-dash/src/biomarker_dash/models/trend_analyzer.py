@@ -193,6 +193,31 @@ class TrendAnalyzer:
     # ------------------------------------------------------------------
 
     @staticmethod
+    def mann_kendall_test(values: NDArray[np.float64]) -> tuple[float, float]:
+        """Non-parametric Mann-Kendall monotonic trend test (Kendall's tau, two-sided p-value)."""
+        from scipy import stats
+
+        arr = np.asarray(values, dtype=np.float64)
+        if len(arr) < 4:
+            return 0.0, 1.0
+        tau, p_val = stats.kendalltau(np.arange(len(arr)), arr)
+        if np.isnan(tau) or np.isnan(p_val):
+            return 0.0, 1.0
+        return float(tau), float(p_val)
+
+    @staticmethod
+    def theil_sen_fit(
+        x: NDArray[np.float64], y: NDArray[np.float64]
+    ) -> tuple[float, float]:
+        """Robust Theil-Sen median-slope regression (resistant to up to 29% outliers)."""
+        from scipy import stats
+
+        if len(x) < 2 or np.ptp(x) < 1e-12:
+            return 0.0, float(np.median(y)) if len(y) else 0.0
+        res = stats.theilslopes(y, x)
+        return float(res.slope), float(res.intercept)
+
+    @staticmethod
     def _linear_fit(x: NDArray[np.float64], y: NDArray[np.float64]) -> tuple[float, float, float]:
         """Ordinary least squares linear fit.
 

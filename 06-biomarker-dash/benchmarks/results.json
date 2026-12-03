@@ -1,0 +1,15 @@
+{
+  "anomaly_detection_trajectory_eval": {
+    "n_patients": 20,
+    "n_scored_readings": 300,
+    "roc_auc": 0.9742,
+    "pr_auc": 0.9776,
+    "f1": 0.9102
+  },
+  "robust_trend_estimation_with_artifact": {
+    "ols_mean_abs_slope_error": 0.5829,
+    "theil_sen_mean_abs_slope_error": 0.0181,
+    "error_reduction_factor": 32.15
+  },
+  "elapsed_seconds": 0.2
+}

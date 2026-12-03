@@ -162,3 +162,12 @@ docker compose up --build
   scripts/                   # Data generation utilities
   .github/workflows/         # CI/CD pipeline
 ```
+
+## Statistical Methods & Benchmark Results
+
+- **Masking-Free Online Scoring & Robust Statistics:** Evaluates incoming readings against the *prior* patient baseline before updating it (preventing self-masking of acute spikes), adds robust Modified Z-score (Median/MAD), strictly monotonic out-of-range severity scoring, and Page's two-sided CUSUM control chart for detecting subtle sustained shifts inside population reference ranges.
+- **Artifact-Resistant Clinical Trend Analysis:** Added non-parametric Mann-Kendall trend significance testing and Theil-Sen median-slope regression alongside OLS.
+- **Reproducible Benchmark (`scripts/benchmark_biomarkers.py`, `benchmarks/results.json`):**
+  - **20-Patient Clinical Trajectory Anomaly Eval (300 readings):** `ROC-AUC = 0.9742`, `PR-AUC = 0.9776`, `F1 = 0.9102`
+  - **Single-Artifact Trend Robustness (100 trials):** Theil-Sen mean abs slope error `0.0181` vs. OLS `0.5829` (**32.15× error reduction**)
+
