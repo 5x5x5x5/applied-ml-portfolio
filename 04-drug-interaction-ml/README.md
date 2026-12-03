@@ -99,3 +99,14 @@ When drift exceeds configured thresholds, the system:
 - Publishes CloudWatch custom metrics
 - Sends SNS notifications
 - Optionally triggers automatic retraining via Step Functions
+
+## Scientific Methods & Entity-Leakage Benchmark
+
+- **Order-Invariant Pairwise Chemistry:** Fixed pairwise feature symmetry so `f(drug_A, drug_B) == f(drug_B, drug_A)` using `min/max` property ratios and symmetric `[A | B, A & B, A ^ B]` Morgan fingerprint encodings (via `rdFingerprintGenerator.GetMorganGenerator`).
+- **Domain-Valid DDI Splitting (`models/splits.py`):** Implements Cold-Drug (S1/S2) splits and Bemis-Murcko scaffold-grouped pair splits alongside XGBoost `LabelEncoder` + held-out early stopping.
+- **Reproducible FDA-Drug Benchmark (`scripts/benchmark_ddi.py`, `benchmarks/results.json`, 30 FDA clinical drugs / 435 canonical SMILES pairs):**
+  - **Random Pair Split ROC-AUC:** `0.8268` (inflated by shared drug entities)
+  - **Cold-Drug Split (S1) ROC-AUC:** `0.6769`
+  - **Bemis-Murcko Scaffold Split ROC-AUC:** `0.6110`
+  - **Quantified Leakage Gap (Random − Scaffold):** `+0.2158` ROC-AUC
+

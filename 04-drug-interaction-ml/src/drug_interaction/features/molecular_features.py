@@ -29,11 +29,17 @@ def _get_rdkit():  # noqa: ANN202
     from rdkit import Chem  # type: ignore[import-untyped]
     from rdkit.Chem import AllChem, Descriptors, rdMolDescriptors  # type: ignore[import-untyped]
 
+    try:
+        from rdkit.Chem import rdFingerprintGenerator  # type: ignore[import-untyped]
+    except ImportError:  # pragma: no cover
+        rdFingerprintGenerator = None
+
     return {
         "Chem": Chem,
         "AllChem": AllChem,
         "Descriptors": Descriptors,
         "rdMolDescriptors": rdMolDescriptors,
+        "rdFingerprintGenerator": rdFingerprintGenerator,
     }
 
 
@@ -148,6 +154,18 @@ class MolecularFeatureExtractor:
             fraction_csp3=rdMolDescriptors.CalcFractionCSP3(mol),
         )
 
+    def _morgan_bitvect(self, mol: Any) -> Any:
+        """Compute an RDKit ExplicitBitVect using MorganGenerator when available."""
+        fpgen = self._rdkit.get("rdFingerprintGenerator")
+        if fpgen is not None and hasattr(fpgen, "GetMorganGenerator"):
+            gen = fpgen.GetMorganGenerator(
+                radius=self.fingerprint_radius, fpSize=self.fingerprint_nbits
+            )
+            return gen.GetFingerprint(mol)
+        return self._rdkit["AllChem"].GetMorganFingerprintAsBitVect(
+            mol, self.fingerprint_radius, nBits=self.fingerprint_nbits
+        )
+
     def compute_morgan_fingerprint(self, smiles: str) -> NDArray[np.int32]:
         """Compute Morgan circular fingerprint as a bit vector.
 
@@ -162,15 +180,12 @@ class MolecularFeatureExtractor:
             Bit vector of shape ``(fingerprint_nbits,)``.
         """
         Chem = self._rdkit["Chem"]
-        AllChem = self._rdkit["AllChem"]
 
         mol = Chem.MolFromSmiles(smiles)
         if mol is None:
             raise ValueError(f"Invalid SMILES string: {smiles!r}")
 
-        fp = AllChem.GetMorganFingerprintAsBitVect(
-            mol, self.fingerprint_radius, nBits=self.fingerprint_nbits
-        )
+        fp = self._morgan_bitvect(mol)
         arr = np.zeros(self.fingerprint_nbits, dtype=np.int32)
         for idx in fp.GetOnBits():
             arr[idx] = 1
@@ -208,38 +223,40 @@ class MolecularFeatureExtractor:
 
         # Convert numpy arrays to RDKit ExplicitBitVect for similarity
         Chem = self._rdkit["Chem"]
-        AllChem = self._rdkit["AllChem"]
         mol_a = Chem.MolFromSmiles(smiles_a)
         mol_b = Chem.MolFromSmiles(smiles_b)
-        rdkit_fp_a = AllChem.GetMorganFingerprintAsBitVect(
-            mol_a, self.fingerprint_radius, nBits=self.fingerprint_nbits
-        )
-        rdkit_fp_b = AllChem.GetMorganFingerprintAsBitVect(
-            mol_b, self.fingerprint_radius, nBits=self.fingerprint_nbits
-        )
+        rdkit_fp_a = self._morgan_bitvect(mol_a)
+        rdkit_fp_b = self._morgan_bitvect(mol_b)
         tanimoto = DataStructs.TanimotoSimilarity(rdkit_fp_a, rdkit_fp_b)
         dice = DataStructs.DiceSimilarity(rdkit_fp_a, rdkit_fp_b)
 
-        # Combined fingerprint: concatenation + element-wise product
+        # Order-invariant (symmetric) combined fingerprint:
+        # [union (A | B), intersection (A & B), symmetric difference (A ^ B)]
+        # Guarantees f(drug_A, drug_B) == f(drug_B, drug_A).
         combined_fp: list[int] = []
         if include_fingerprint:
-            product = (fp_a * fp_b).tolist()
-            combined_fp = fp_a.tolist() + fp_b.tolist() + product
+            fp_union = np.bitwise_or(fp_a, fp_b).tolist()
+            fp_inter = np.bitwise_and(fp_a, fp_b).tolist()
+            fp_xor = np.bitwise_xor(fp_a, fp_b).tolist()
+            combined_fp = fp_union + fp_inter + fp_xor
 
-        safe_mw_b = desc_b.molecular_weight if desc_b.molecular_weight != 0.0 else 1e-9
-        safe_tpsa_b = desc_b.tpsa if desc_b.tpsa != 0.0 else 1e-9
+        # Symmetric ratios in (0, 1]: min/max ensures f(A, B) == f(B, A)
+        mw_max = max(desc_a.molecular_weight, desc_b.molecular_weight, 1e-9)
+        mw_min = min(desc_a.molecular_weight, desc_b.molecular_weight)
+        tpsa_max = max(desc_a.tpsa, desc_b.tpsa, 1e-9)
+        tpsa_min = min(desc_a.tpsa, desc_b.tpsa)
 
         return PairwiseFeatures(
             drug_a_smiles=smiles_a,
             drug_b_smiles=smiles_b,
             mw_diff=abs(desc_a.molecular_weight - desc_b.molecular_weight),
-            mw_ratio=desc_a.molecular_weight / safe_mw_b,
+            mw_ratio=mw_min / mw_max,
             logp_diff=abs(desc_a.logp - desc_b.logp),
             logp_sum=desc_a.logp + desc_b.logp,
             hbd_diff=abs(desc_a.hbd - desc_b.hbd),
             hba_diff=abs(desc_a.hba - desc_b.hba),
             tpsa_diff=abs(desc_a.tpsa - desc_b.tpsa),
-            tpsa_ratio=desc_a.tpsa / safe_tpsa_b,
+            tpsa_ratio=tpsa_min / tpsa_max,
             rotatable_bonds_diff=abs(desc_a.rotatable_bonds - desc_b.rotatable_bonds),
             tanimoto_similarity=tanimoto,
             dice_similarity=dice,

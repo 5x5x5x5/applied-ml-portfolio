@@ -1,0 +1,33 @@
+{
+  "dataset": "30 FDA-approved clinical drugs (canonical SMILES, 435 unique pairs)",
+  "n_drugs": 30,
+  "n_pairs": 435,
+  "interaction_rate": 0.1931,
+  "feature_count": 779,
+  "symmetric_order_invariant": true,
+  "splits": {
+    "random_pair_split": {
+      "n_train": 304,
+      "n_test": 131,
+      "test_positive_rate": 0.1908,
+      "roc_auc": 0.8268,
+      "f1": 0.5
+    },
+    "cold_drug_split_s1": {
+      "n_train": 231,
+      "n_test": 204,
+      "test_positive_rate": 0.1912,
+      "roc_auc": 0.6769,
+      "f1": 0.2041
+    },
+    "murcko_scaffold_split": {
+      "n_train": 231,
+      "n_test": 204,
+      "test_positive_rate": 0.1961,
+      "roc_auc": 0.611,
+      "f1": 0.1356
+    }
+  },
+  "leakage_gap_auc_random_minus_scaffold": 0.2158,
+  "elapsed_seconds": 2.51
+}
