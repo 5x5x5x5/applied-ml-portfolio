@@ -187,16 +187,22 @@ class FeatureProcessor:
 
     @staticmethod
     def _encode_demographics(demographics: dict[str, Any]) -> npt.NDArray[np.float32]:
-        """Z-score normalize demographic features."""
-        raw = np.array(
-            [
-                float(demographics.get("age", 45)),
-                float(demographics.get("weight_kg", 75)),
-                float(demographics.get("height_cm", 170)),
-                float(demographics.get("bmi", 25.9)),
-            ],
-            dtype=np.float32,
+        """Z-score normalize demographic features (gracefully computing missing/None BMI)."""
+        age = float(demographics["age"]) if demographics.get("age") is not None else 45.0
+        weight = (
+            float(demographics["weight_kg"]) if demographics.get("weight_kg") is not None else 75.0
         )
+        height = (
+            float(demographics["height_cm"]) if demographics.get("height_cm") is not None else 170.0
+        )
+        raw_bmi = demographics.get("bmi")
+        if raw_bmi is not None:
+            bmi = float(raw_bmi)
+        elif height > 0:
+            bmi = weight / ((height / 100.0) ** 2)
+        else:
+            bmi = 25.9
+        raw = np.array([age, weight, height, bmi], dtype=np.float32)
         # Vectorized z-score normalization
         return (raw - _DEMOGRAPHIC_MEANS) / _DEMOGRAPHIC_STDS
 
@@ -214,8 +220,10 @@ class FeatureProcessor:
             vec[idx] = 1.0
 
         # Encode dosage as normalized value (0-1 range, assuming max 1000mg)
-        dosage = float(drug_info.get("dosage_mg", 0))
-        max_dosage = float(drug_info.get("max_dosage_mg", 1000))
+        dosage = float(drug_info["dosage_mg"]) if drug_info.get("dosage_mg") is not None else 0.0
+        max_dosage = (
+            float(drug_info["max_dosage_mg"]) if drug_info.get("max_dosage_mg") is not None else 1000.0
+        )
         if max_dosage > 0:
             normalized_dosage = min(dosage / max_dosage, 1.0)
             # Add dosage signal to the drug class feature
@@ -242,10 +250,23 @@ class FeatureProcessor:
         """
         vec = np.zeros(10, dtype=np.float32)
 
-        # Counts normalized to 0-1 range
-        vec[0] = min(float(history.get("num_current_medications", 0)) / 20.0, 1.0)
-        vec[1] = min(float(history.get("num_allergies", 0)) / 10.0, 1.0)
-        vec[2] = min(float(history.get("num_adverse_reactions", 0)) / 5.0, 1.0)
+        # Counts normalized to 0-1 range (handle explicit None from Pydantic models)
+        num_meds = (
+            float(history["num_current_medications"])
+            if history.get("num_current_medications") is not None
+            else 0.0
+        )
+        num_allergies = (
+            float(history["num_allergies"]) if history.get("num_allergies") is not None else 0.0
+        )
+        num_adr = (
+            float(history["num_adverse_reactions"])
+            if history.get("num_adverse_reactions") is not None
+            else 0.0
+        )
+        vec[0] = min(num_meds / 20.0, 1.0)
+        vec[1] = min(num_allergies / 10.0, 1.0)
+        vec[2] = min(num_adr / 5.0, 1.0)
 
         # Binary flags
         conditions = history.get("conditions", [])
@@ -276,11 +297,10 @@ class FeatureProcessor:
         vec[7] = 1.0 if history.get("pregnant", False) else 0.0
 
         # Age group encoding
-        age = float(history.get("age", 45))
+        age = float(history["age"]) if history.get("age") is not None else 45.0
         vec[8] = min(age / 100.0, 1.0)
 
         # Polypharmacy risk score
-        num_meds = float(history.get("num_current_medications", 0))
         num_conditions = len(condition_set)
         vec[9] = min((num_meds * 0.1 + num_conditions * 0.15), 1.0)
 

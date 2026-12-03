@@ -103,8 +103,11 @@ class LatencyWindow:
     """Sliding window of latency measurements."""
 
     window_size: int = 1000
-    _measurements: deque[float] = field(default_factory=lambda: deque(maxlen=1000))
+    _measurements: deque[float] = field(init=False)
     _lock: Lock = field(default_factory=Lock)
+
+    def __post_init__(self) -> None:
+        self._measurements = deque(maxlen=self.window_size)
 
     def record(self, latency_ms: float) -> None:
         with self._lock:

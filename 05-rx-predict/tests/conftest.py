@@ -161,8 +161,17 @@ def poor_metabolizer_patient() -> dict[str, Any]:
     }
 
 
+@pytest_asyncio.fixture(scope="module")
+async def _rx_lifespan():
+    """Run FastAPI lifespan once per module so model is initialized."""
+    from rx_predict.api.main import app
+
+    async with app.router.lifespan_context(app):
+        yield
+
+
 @pytest_asyncio.fixture
-async def async_client() -> AsyncGenerator[AsyncClient, None]:
+async def async_client(_rx_lifespan) -> AsyncGenerator[AsyncClient, None]:
     """Async HTTP client for API testing."""
     from rx_predict.api.main import app
 

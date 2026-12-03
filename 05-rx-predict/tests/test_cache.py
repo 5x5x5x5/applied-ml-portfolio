@@ -12,9 +12,9 @@ class TestRedisCacheNoConnection:
 
     def setup_method(self) -> None:
         """Create a cache instance without Redis connection."""
-        # Use an invalid URL to ensure no connection
+        # Use an unreachable localhost port for instant ECONNREFUSED without DNS stall
         self.cache = RedisCache(
-            redis_url="redis://nonexistent:9999/0",
+            redis_url="redis://127.0.0.1:19999/0",
             socket_connect_timeout=0.1,
         )
 

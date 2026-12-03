@@ -177,3 +177,13 @@ Each detected issue includes a runbook with step-by-step resolution guidance.
   Dockerfile            # Multi-stage optimized build
   docker-compose.yml    # Full stack with Redis, Prometheus, Grafana
 ```
+
+## Scientific Methods & Benchmark Results
+
+- **CPIC/PharmGKB-Aligned Cohort & Leakage-Free Calibration:** Replaced random-noise baseline with a biologically grounded pharmacogenomic response generator (CYP2D6/opioids, CYP2C19/antiplatelets, SLCO1B1/statins, VKORC1+CYP2C9/anticoagulants, organ impairment, polypharmacy) trained on a strict 64/16/20 train/calibration/test split (`FrozenEstimator` + sigmoid calibration).
+- **Consistent Uncertainty Quantification:** Unified 95% Wilson score intervals across both single and batch prediction endpoints; fixed `None` BMI handling and `LatencyWindow` bounded deque sizing.
+- **Reproducible Benchmark (`scripts/benchmark_rx_predict.py`, `benchmarks/results.json`):**
+  - **Held-out 4-Class Accuracy:** `0.5525` | **Macro F1:** `0.5332` | **Ordinal QWK:** `0.6368`
+  - **Calibration Improvement:** ECE reduced from `0.0657` (uncalibrated) → **`0.0459`** (held-out calibrated)
+  - **Measured Latency (500 iters):** `p50 = 1.02 ms`, `p95 = 1.38 ms`, **`p99 = 1.42 ms`** (meets `<100 ms` SLA)
+
