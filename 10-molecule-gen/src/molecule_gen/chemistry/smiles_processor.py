@@ -297,11 +297,13 @@ def canonicalize_smiles(smiles: str) -> str | None:
     Returns:
         Canonical SMILES string, or None if the input is invalid.
     """
+    if not smiles or not smiles.strip():
+        return None
     try:
         from rdkit import Chem
 
         mol = Chem.MolFromSmiles(smiles)
-        if mol is None:
+        if mol is None or mol.GetNumAtoms() == 0:
             return None
         return Chem.MolToSmiles(mol, canonical=True)
     except ImportError:
@@ -324,11 +326,13 @@ def is_valid_smiles(smiles: str) -> bool:
     Returns:
         True if the SMILES is chemically valid, False otherwise.
     """
+    if not smiles or not smiles.strip():
+        return False
     try:
         from rdkit import Chem
 
         mol = Chem.MolFromSmiles(smiles)
-        return mol is not None
+        return mol is not None and mol.GetNumAtoms() > 0
     except ImportError:
         # Fallback: basic syntax check without RDKit
         return _basic_smiles_syntax_check(smiles)

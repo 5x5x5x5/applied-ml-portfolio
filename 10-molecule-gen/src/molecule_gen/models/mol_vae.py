@@ -373,14 +373,18 @@ def vae_loss(
     Returns:
         Tuple of (total_loss, reconstruction_loss, kl_loss).
     """
-    # Reconstruction loss: cross-entropy over token predictions
+    # Reconstruction loss: cross-entropy over non-padding tokens (guard all-pad batches against 0/0 NaN)
     batch_size, seq_len, vocab_size = logits.shape
-    recon_loss = F.cross_entropy(
-        logits.reshape(-1, vocab_size),
-        targets.reshape(-1),
-        ignore_index=pad_idx,
-        reduction="mean",
-    )
+    flat_targets = targets.reshape(-1)
+    if (flat_targets != pad_idx).any():
+        recon_loss = F.cross_entropy(
+            logits.reshape(-1, vocab_size),
+            flat_targets,
+            ignore_index=pad_idx,
+            reduction="mean",
+        )
+    else:
+        recon_loss = logits.sum() * 0.0
 
     # KL divergence: D_KL(q(z|x) || p(z)) where p(z) = N(0, I)
     # Closed-form solution for Gaussian distributions:

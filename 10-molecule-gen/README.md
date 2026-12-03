@@ -160,3 +160,13 @@ Following the MOSES benchmark (Polykovskiy et al., 2020):
 - **FastAPI**: REST API for model serving
 - **scikit-learn**: Auxiliary ML utilities
 - **pandas/numpy**: Data processing
+
+## Empirical GPU Benchmark (MoleculeNet ESOL/Delaney, Tesla T4)
+
+- **Fixes & Evaluation:** Fixed RDKit empty-SMILES false-valid bug (`GetNumAtoms() > 0`), guarded `vae_loss` against all-padding `0/0` NaN, fixed `rdkit` dependency in `pyproject.toml`, and added `chemistry/benchmark_metrics.py` (GuacaMol/MOSES evaluator).
+- **Cyclical KL Annealing (Fu et al., 2019) vs. Constant $\beta=1.0$ (`benchmarks/results.json`, 1,101 real molecules, 500 prior samples each):**
+  - **Validity:** `86.0%` (annealed) vs `83.2%` (constant $\beta$)
+  - **Uniqueness:** `83.02%` vs `81.97%` | **Novelty:** `47.90%` vs `41.06%`
+  - **Internal Diversity ($IntDiv_1$):** `0.9011` | **Mean QED:** `0.5193` | **Lipinski Ro5 Pass:** `86.74%`
+  - **Posterior Collapse Mitigation:** Final KL = `0.0502 nats` (annealed) vs `0.0002 nats` (collapsed constant-$\beta$ baseline)
+

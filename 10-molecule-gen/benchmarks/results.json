@@ -1,0 +1,40 @@
+{
+  "hardware": "Tesla T4 (Google Colab GPU)",
+  "dataset": "MoleculeNet ESOL/Delaney real organic & drug molecules",
+  "n_molecules": 1101,
+  "vocab_size": 34,
+  "n_generated_per_model": 500,
+  "cyclical_kl_annealing": {
+    "final_kl_nats": 0.0502,
+    "validity": 0.86,
+    "uniqueness": 0.8302,
+    "novelty": 0.479,
+    "internal_diversity_intdiv1": 0.9011,
+    "mean_qed": 0.5193,
+    "lipinski_pass_rate": 0.8674,
+    "sample_novel_smiles": [
+      "Brc1cc(Br)c(Br)c(-c2ccccc2)c1",
+      "C#CC1(OC(C)=O)CCC2C3CCC4=CC(=O)CCC4(C)C3CCC21C",
+      "C1CCCCCCCC1",
+      "C=C(C)C(C)C",
+      "C=CC(O)=C1CCCCC1C"
+    ]
+  },
+  "constant_beta_1_baseline": {
+    "final_kl_nats": 0.0002,
+    "validity": 0.832,
+    "uniqueness": 0.8197,
+    "novelty": 0.4106,
+    "internal_diversity_intdiv1": 0.9004,
+    "mean_qed": 0.5294,
+    "lipinski_pass_rate": 0.9159,
+    "sample_novel_smiles": [
+      "C1=Cc2ccccc21",
+      "C1CCCCCCCC1",
+      "C=C(C)C1C(=O)N(c2cc(Cl)cc(Cl)c2)C1=O",
+      "C=CC(=O)OCC",
+      "C=CC(C)SP(=S)(OCC)OCC"
+    ]
+  },
+  "elapsed_seconds": 50.06
+}
