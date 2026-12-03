@@ -1,0 +1,14 @@
+{
+  "n_records_hashed": 5000,
+  "dv2_hash_throughput_records_per_sec": 557377.5,
+  "dv2_hash_unique_keys": 5000,
+  "dv2_hash_deterministic_normalized": true,
+  "cdisc_sdtm_validation": {
+    "n_records_checked": 1000,
+    "defects_injected": 250,
+    "defects_caught": 250,
+    "recall": 1.0,
+    "false_positives": 0
+  },
+  "elapsed_seconds": 0.016
+}

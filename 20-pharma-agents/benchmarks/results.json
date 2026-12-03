@@ -1,0 +1,110 @@
+{
+  "n_compounds": 11,
+  "backend": "rdkit",
+  "mean_abs_mw_error_da": 0.0064,
+  "pains_screening": {
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "tn": 8,
+    "sensitivity": 1.0,
+    "specificity": 1.0
+  },
+  "compounds": [
+    {
+      "compound": "aspirin",
+      "backend": "rdkit",
+      "mw_da": 180.16,
+      "ref_mw_da": 180.16,
+      "qed": 0.5501,
+      "pains_alerts": []
+    },
+    {
+      "compound": "acetaminophen",
+      "backend": "rdkit",
+      "mw_da": 151.16,
+      "ref_mw_da": 151.16,
+      "qed": 0.595,
+      "pains_alerts": []
+    },
+    {
+      "compound": "ibuprofen",
+      "backend": "rdkit",
+      "mw_da": 206.28,
+      "ref_mw_da": 206.28,
+      "qed": 0.8216,
+      "pains_alerts": []
+    },
+    {
+      "compound": "metformin",
+      "backend": "rdkit",
+      "mw_da": 129.17,
+      "ref_mw_da": 129.16,
+      "qed": 0.2488,
+      "pains_alerts": []
+    },
+    {
+      "compound": "warfarin",
+      "backend": "rdkit",
+      "mw_da": 308.33,
+      "ref_mw_da": 308.33,
+      "qed": 0.7476,
+      "pains_alerts": []
+    },
+    {
+      "compound": "fluconazole",
+      "backend": "rdkit",
+      "mw_da": 306.28,
+      "ref_mw_da": 306.27,
+      "qed": 0.7515,
+      "pains_alerts": []
+    },
+    {
+      "compound": "imatinib",
+      "backend": "rdkit",
+      "mw_da": 493.62,
+      "ref_mw_da": 493.6,
+      "qed": 0.3894,
+      "pains_alerts": []
+    },
+    {
+      "compound": "atorvastatin",
+      "backend": "rdkit",
+      "mw_da": 558.65,
+      "ref_mw_da": 558.64,
+      "qed": 0.1628,
+      "pains_alerts": []
+    },
+    {
+      "compound": "pains_ene_rhodanine",
+      "backend": "rdkit",
+      "mw_da": 221.31,
+      "ref_mw_da": 221.3,
+      "qed": 0.5819,
+      "pains_alerts": [
+        "ene_rhod_A(235)"
+      ]
+    },
+    {
+      "compound": "pains_catechol",
+      "backend": "rdkit",
+      "mw_da": 110.11,
+      "ref_mw_da": 110.11,
+      "qed": 0.4907,
+      "pains_alerts": [
+        "catechol_A(92)"
+      ]
+    },
+    {
+      "compound": "pains_quinone",
+      "backend": "rdkit",
+      "mw_da": 108.1,
+      "ref_mw_da": 108.09,
+      "qed": 0.4167,
+      "pains_alerts": [
+        "quinone_A(370)"
+      ]
+    }
+  ],
+  "elapsed_seconds": 0.308
+}

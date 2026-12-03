@@ -1,0 +1,17 @@
+{
+  "prescription_stream": {
+    "n_events": 2000,
+    "throughput_events_per_sec": 32577.3,
+    "ddi_alerts_emitted": 2000
+  },
+  "adverse_event_signal_stream": {
+    "n_events": 500,
+    "dlq_count": 0,
+    "throughput_events_per_sec": 122263.8,
+    "zero_cell_signal_detected": true,
+    "atorvastatin_rhabdomyolysis_prr_corrected": 933.69,
+    "atorvastatin_rhabdomyolysis_ic": 3.8651,
+    "atorvastatin_rhabdomyolysis_ic025": 3.2441
+  },
+  "elapsed_seconds": 0.674
+}

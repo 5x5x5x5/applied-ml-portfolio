@@ -1,0 +1,14 @@
+{
+  "n_scd2_rows": 5000,
+  "n_business_keys": 1000,
+  "clean_violations": 0,
+  "verify_ms": 2.35,
+  "throughput_rows_per_sec": 2129229.8,
+  "injected_30_anomalies_detected_by_rule": {
+    "NO_OVERLAP": 10,
+    "NO_GAP": 10,
+    "SINGLE_CURRENT": 10
+  },
+  "all_30_anomalies_caught": true,
+  "elapsed_seconds": 0.007
+}

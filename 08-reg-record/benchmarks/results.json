@@ -1,0 +1,14 @@
+{
+  "n_audit_entries": 5000,
+  "chain_build_ms": 18.9,
+  "full_chain_verify_ms": 2.55,
+  "verify_throughput_entries_per_sec": 1959846.7,
+  "clean_chain_valid": true,
+  "tamper_attacks_detected": {
+    "actor_spoof_mutation": true,
+    "middle_record_deletion": true,
+    "adjacent_record_swap": true
+  },
+  "all_tamper_attacks_caught": true,
+  "elapsed_seconds": 0.028
+}

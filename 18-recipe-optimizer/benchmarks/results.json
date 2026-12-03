@@ -1,0 +1,75 @@
+{
+  "goals_evaluated": {
+    "balanced": {
+      "success": true,
+      "orig_completeness": 5.7,
+      "opt_completeness": 5.7,
+      "calories_change_pct": 0.0
+    },
+    "heart_health": {
+      "success": true,
+      "orig_completeness": 5.7,
+      "opt_completeness": 5.7,
+      "calories_change_pct": 0.0
+    },
+    "weight_loss": {
+      "success": true,
+      "orig_completeness": 5.7,
+      "opt_completeness": 5.7,
+      "calories_change_pct": 0.0
+    },
+    "muscle_gain": {
+      "success": true,
+      "orig_completeness": 5.7,
+      "opt_completeness": 5.7,
+      "calories_change_pct": 0.0
+    }
+  },
+  "heart_health_pareto_frontier": [
+    {
+      "nutrition_weight": 0.0,
+      "completeness_score": 22.9,
+      "calories_kcal": 832.0,
+      "protein_g": 79.8,
+      "relative_recipe_deviation": 0.0008,
+      "feasible": true
+    },
+    {
+      "nutrition_weight": 0.25,
+      "completeness_score": 22.9,
+      "calories_kcal": 832.0,
+      "protein_g": 79.8,
+      "relative_recipe_deviation": 0.0008,
+      "feasible": true
+    },
+    {
+      "nutrition_weight": 0.5,
+      "completeness_score": 22.9,
+      "calories_kcal": 832.0,
+      "protein_g": 79.8,
+      "relative_recipe_deviation": 0.0008,
+      "feasible": true
+    },
+    {
+      "nutrition_weight": 0.75,
+      "completeness_score": 22.9,
+      "calories_kcal": 832.0,
+      "protein_g": 79.8,
+      "relative_recipe_deviation": 0.0008,
+      "feasible": true
+    },
+    {
+      "nutrition_weight": 1.0,
+      "completeness_score": 22.9,
+      "calories_kcal": 832.0,
+      "protein_g": 79.8,
+      "relative_recipe_deviation": 0.0008,
+      "feasible": true
+    }
+  ],
+  "dietary_substitutions": {
+    "vegan_swaps_suggested": 2,
+    "gluten_free_swaps_suggested": 1
+  },
+  "elapsed_seconds": 0.24
+}
