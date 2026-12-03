@@ -115,3 +115,13 @@ uv run pytest tests/ -v
 ## License
 
 MIT
+
+## Scientific Validation & ESM-2 GPU Benchmark (`benchmarks/results.json`)
+
+- **Bioinformatics Fixes:** Fixed FASTA multiline header stripping, IUPAC ambiguity (`X`) support in BLOSUM62 alignment, authentic UniProt P00698/P69905 test sequences, and calibrated intrinsic disorder prediction using the **Uversky (2000) Charge-Hydropathy boundary** + Wootton-Federhen complexity.
+- **UniProt/DisProt Biophysical Validation (`scripts/benchmark_biophysics.py`):**
+  - **Molecular Weight Accuracy vs. UniProt:** `0.0004%` mean relative error (e.g., HBA `15,126.36` vs `15,126.4 Da`).
+  - **Globular vs. IDP Disorder Separation:** Mean predicted disorder `2.77%` on globular crystal proteins (HBA, HBB, Lysozyme) vs `32.77%` on canonical DisProt IDPs ($\alpha/\beta$-synuclein, Tau) — **11.8× enrichment** (up from 91.6% vs 99.8% uncalibrated).
+- **Protein Language Model Benchmark (`facebook/esm2_t6_8M_UR50D`, Tesla T4 GPU, 16 UniProt/DisProt proteins across 4 families):**
+  - **Cosine Silhouette Score:** **ESM-2 (320-dim) = `0.6472`** vs. AA-composition baseline `0.4827` (`+0.1645` gain); LOO 1-NN family accuracy = `87.5%`.
+

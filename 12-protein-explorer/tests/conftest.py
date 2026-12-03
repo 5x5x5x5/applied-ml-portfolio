@@ -15,9 +15,9 @@ def insulin_b_chain() -> str:
 
 @pytest.fixture
 def hemoglobin_alpha() -> str:
-    """Human hemoglobin alpha subunit (141 residues, UniProt P69905)."""
+    """Human hemoglobin alpha mature chain (141 residues, UniProt P69905 pos 2-142)."""
     return (
-        "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSH"
+        "VLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSH"
         "GSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKL"
         "LSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR"
     )
@@ -35,13 +35,13 @@ def hemoglobin_beta() -> str:
 
 @pytest.fixture
 def lysozyme() -> str:
-    """Hen egg-white lysozyme (129 residues, UniProt P00698).
-    Contains 4 disulfide bonds: C6-C127, C30-C115, C64-C80, C76-C94.
+    """Hen egg-white lysozyme mature chain (129 residues, UniProt P00698 pos 19-147).
+    Contains 8 cysteines forming 4 canonical disulfide bonds: C6-C127, C30-C115, C64-C80, C76-C94.
     """
     return (
-        "KVFGRCELAAALKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGST"
-        "DYGIFQINSRYWCNDGKTPGAVNACHLSCSALLQDNIADAVACAKRVVRDC"
-        "PGMDQRFSGKHIAATIKGNLPGWAWLNVSE"
+        "KVFGRCELAAAMKRHGLDNYRGYSLGNWVCAAKFESNFNTQATNRNTDGS"
+        "TDYGILQINSRWWCNDGRTPGSRNLCNIPCSALLSSDITASVNCAKKIVS"
+        "DGNGMNAWVAWRNRCKGTDVQAWIRGCRL"
     )
 
 

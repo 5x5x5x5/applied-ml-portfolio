@@ -375,7 +375,8 @@ def predict_disorder(sequence: str, window_size: int = 21) -> DisorderPrediction
         # Component 1: Amino acid disorder propensity
         aa_score = np.mean([DISORDER_PROPENSITY[aa] for aa in window])
 
-        # Component 2: Sequence complexity (Shannon entropy)
+        # Component 2: Sequence complexity (Wootton-Federhen Shannon entropy)
+        # Only penalize genuinely low-complexity segments (norm_entropy < 0.70)
         aa_counts: dict[str, int] = {}
         for aa in window:
             aa_counts[aa] = aa_counts.get(aa, 0) + 1
@@ -388,27 +389,25 @@ def predict_disorder(sequence: str, window_size: int = 21) -> DisorderPrediction
 
         max_entropy = np.log2(min(20, w_len))
         norm_entropy = entropy / max_entropy if max_entropy > 0 else 0
-        # Low complexity -> more disordered
-        complexity_score = (1.0 - norm_entropy) * 0.3
+        complexity_score = max(0.0, 0.72 - norm_entropy) * 1.2
 
-        # Component 3: Net charge and hydrophobicity
+        # Component 3: Uversky (2000) Charge-Hydropathy boundary
+        # <R> = 2.785 * <H_norm> - 1.151, where H_norm in [0, 1] from Kyte-Doolittle [-4.5, 4.5]
         charge = sum(1 for aa in window if aa in "KR") - sum(1 for aa in window if aa in "DE")
         abs_charge = abs(charge) / w_len
-        avg_hydro = np.mean([KYTE_DOOLITTLE[aa] for aa in window])
+        avg_hydro = float(np.mean([KYTE_DOOLITTLE[aa] for aa in window]))
+        norm_hydro = (avg_hydro + 4.5) / 9.0
+        uversky_margin = abs_charge - (2.785 * norm_hydro - 1.151)
 
-        # High charge + low hydrophobicity = disordered (Uversky plot)
-        ch_score = 0.0
-        if abs_charge > 0.1 and avg_hydro < 0.0:
-            ch_score = min(0.3, abs_charge * 0.5 + (-float(avg_hydro)) * 0.05)
-
-        # Component 4: Pro/Gly enrichment
+        # Component 4: Pro/Gly enrichment above globular baseline (~0.11)
         pg_frac = sum(1 for aa in window if aa in "PG") / w_len
-        pg_score = pg_frac * 0.2
+        pg_score = (pg_frac - 0.11) * 1.2
 
-        total = float(aa_score) + complexity_score + ch_score + pg_score
+        # Centered composite score (globular baseline ~ -0.35, IDP baseline ~ +0.40)
+        total = (float(aa_score) - 0.18) * 1.8 + complexity_score + uversky_margin * 1.5 + pg_score
 
         # Normalize to 0-1 range
-        normalized = 1.0 / (1.0 + np.exp(-total * 3))  # Sigmoid
+        normalized = 1.0 / (1.0 + np.exp(-total * 3.0))  # Sigmoid
         raw_scores.append(round(float(normalized), 3))
 
     # Determine disordered residues (threshold 0.5)

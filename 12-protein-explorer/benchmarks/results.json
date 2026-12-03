@@ -1,0 +1,21 @@
+{
+  "esm2_gpu_benchmark": {
+    "hardware": "Tesla T4 (Google Colab GPU)",
+    "model": "facebook/esm2_t6_8M_UR50D",
+    "dataset": "16 curated UniProt/DisProt proteins across 4 families (globin, lysozyme, insulin, IDP)",
+    "esm2_embedding_dim": 320,
+    "esm2_cosine_silhouette": 0.6472,
+    "aa_composition_cosine_silhouette": 0.4827,
+    "silhouette_gain_over_aa_baseline": 0.1645,
+    "esm2_loo_1nn_accuracy": 0.875,
+    "aa_composition_loo_1nn_accuracy": 0.875,
+    "elapsed_seconds": 11.25
+  },
+  "biophysics_validation": {
+    "n_proteins": 6,
+    "mean_mw_error_pct_vs_uniprot": 0.0004,
+    "mean_disorder_globular": 0.0277,
+    "mean_disorder_idp": 0.3277,
+    "idp_to_globular_enrichment_ratio": 11.83
+  }
+}

@@ -172,26 +172,26 @@ class SecondaryStructurePrediction:
     coil_fraction: float
 
 
-def validate_sequence(sequence: str) -> str:
+def validate_sequence(sequence: str, *, allow_ambiguous: bool = False) -> str:
     """Validate and clean a protein sequence.
 
     Args:
-        sequence: Raw protein sequence string.
+        sequence: Raw protein sequence string (may include FASTA header lines).
+        allow_ambiguous: If True, permit IUPAC ambiguity codes (B, Z, X, U, O).
 
     Returns:
         Cleaned uppercase sequence.
 
     Raises:
-        ValueError: If sequence contains invalid characters.
+        ValueError: If sequence contains invalid characters or is empty.
     """
-    cleaned = sequence.upper().replace(" ", "").replace("\n", "").replace("\r", "")
+    # Strip FASTA header lines BEFORE removing newlines
+    raw_lines = [line.strip() for line in sequence.splitlines()]
+    seq_lines = [line for line in raw_lines if line and not line.startswith(">")]
+    cleaned = "".join(seq_lines).upper().replace(" ", "").replace("\t", "")
 
-    # Remove FASTA header if present
-    if cleaned.startswith(">"):
-        lines = cleaned.split("\n")
-        cleaned = "".join(lines[1:])
-
-    invalid = set(cleaned) - AMINO_ACIDS
+    allowed = AMINO_ACIDS | {"B", "Z", "X", "U", "O"} if allow_ambiguous else AMINO_ACIDS
+    invalid = set(cleaned) - allowed
     if invalid:
         raise ValueError(f"Invalid amino acid characters: {invalid}")
 

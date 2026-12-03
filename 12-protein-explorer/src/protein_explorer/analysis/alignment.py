@@ -113,8 +113,8 @@ def needleman_wunsch(
     Returns:
         AlignmentResult with aligned sequences and statistics.
     """
-    s1 = validate_sequence(seq1)
-    s2 = validate_sequence(seq2)
+    s1 = validate_sequence(seq1, allow_ambiguous=True)
+    s2 = validate_sequence(seq2, allow_ambiguous=True)
 
     if matrix is None:
         matrix = BLOSUM62
@@ -384,8 +384,8 @@ def optimize_gap_penalties(
     Returns:
         Tuple of (best_gap_open, best_gap_extend, best_identity).
     """
-    s1 = validate_sequence(seq1)
-    s2 = validate_sequence(seq2)
+    s1 = validate_sequence(seq1, allow_ambiguous=True)
+    s2 = validate_sequence(seq2, allow_ambiguous=True)
 
     best_identity = -1.0
     best_open = gap_open_range[0]
