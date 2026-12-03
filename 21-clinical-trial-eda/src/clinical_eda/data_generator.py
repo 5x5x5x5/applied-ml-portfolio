@@ -21,7 +21,7 @@ DEFAULT_N_PATIENTS = 1200
 BIOMARKER_COLS = [
     "crp_baseline",  # C-reactive protein (mg/L)
     "il6_baseline",  # Interleukin-6 (pg/mL)
-    "tnf_alpha_baseline",  # TNF-alpha (pg/mL)
+    "tnf_baseline",  # TNF-alpha (pg/mL)
     "esr_baseline",  # Erythrocyte sedimentation rate (mm/hr)
     "wbc_baseline",  # White blood cell count (10^3/uL)
     "neutrophil_pct",  # Neutrophil percentage

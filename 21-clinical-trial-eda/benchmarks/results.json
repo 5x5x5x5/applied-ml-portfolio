@@ -1,0 +1,112 @@
+{
+  "trial": "Phase III RX-7281 vs Placebo (n=1,200; 1:1 randomized)",
+  "primary_endpoint_response": {
+    "treatment_arm": "RX-7281",
+    "control_arm": "Placebo",
+    "response_rates": {
+      "Placebo": 0.1414,
+      "RX-7281": 0.8036
+    },
+    "rate_difference": 0.6622,
+    "odds_ratio": 24.847,
+    "odds_ratio_95ci": [
+      18.303,
+      33.731
+    ],
+    "chi2": 524.7641,
+    "p_value": 0.0,
+    "significant": true
+  },
+  "secondary_endpoint_pfs_survival": {
+    "treatment_arm": "RX-7281",
+    "control_arm": "Placebo",
+    "n_evaluated": 1162,
+    "km_median_pfs_weeks": {
+      "RX-7281": 62.6,
+      "Placebo": 38.3
+    },
+    "logrank_statistic": 34.6794,
+    "logrank_p_value": 3.88731451901337e-09,
+    "cox_hazard_ratio": 0.6649,
+    "cox_hr_95ci": [
+      0.5775,
+      0.7655
+    ],
+    "cox_concordance_index": 0.5563
+  },
+  "predictive_biomarker_interaction_fdr": [
+    {
+      "biomarker": "il6_baseline",
+      "prognostic_beta": 0.0473,
+      "prognostic_p": 0.05789017827025877,
+      "interaction_beta": -0.1681,
+      "interaction_p": 1.4134721519925437e-06,
+      "interaction_q_fdr": 1.1e-05,
+      "predictive_fdr_0.05": true
+    },
+    {
+      "biomarker": "tnf_baseline",
+      "prognostic_beta": -0.0038,
+      "prognostic_p": 0.880383434551038,
+      "interaction_beta": -0.1089,
+      "interaction_p": 0.001780902956788999,
+      "interaction_q_fdr": 0.007124,
+      "predictive_fdr_0.05": true
+    },
+    {
+      "biomarker": "hemoglobin_baseline",
+      "prognostic_beta": 0.0024,
+      "prognostic_p": 0.9215713879130335,
+      "interaction_beta": -0.06,
+      "interaction_p": 0.08665663025261079,
+      "interaction_q_fdr": 0.231084,
+      "predictive_fdr_0.05": false
+    },
+    {
+      "biomarker": "crp_baseline",
+      "prognostic_beta": -0.008,
+      "prognostic_p": 0.7444118789895484,
+      "interaction_beta": -0.0482,
+      "interaction_p": 0.1685801710220502,
+      "interaction_q_fdr": 0.33716,
+      "predictive_fdr_0.05": false
+    },
+    {
+      "biomarker": "wbc_baseline",
+      "prognostic_beta": -0.0154,
+      "prognostic_p": 0.5366927089500309,
+      "interaction_beta": 0.0326,
+      "interaction_p": 0.3519494614461752,
+      "interaction_q_fdr": 0.563119,
+      "predictive_fdr_0.05": false
+    },
+    {
+      "biomarker": "neutrophil_pct",
+      "prognostic_beta": 0.0014,
+      "prognostic_p": 0.954173683898923,
+      "interaction_beta": -0.0215,
+      "interaction_p": 0.5394416032550144,
+      "interaction_q_fdr": 0.643276,
+      "predictive_fdr_0.05": false
+    },
+    {
+      "biomarker": "albumin_baseline",
+      "prognostic_beta": 0.0181,
+      "prognostic_p": 0.4753758315539687,
+      "interaction_beta": 0.0203,
+      "interaction_p": 0.5628666284586187,
+      "interaction_q_fdr": 0.643276,
+      "predictive_fdr_0.05": false
+    },
+    {
+      "biomarker": "esr_baseline",
+      "prognostic_beta": 0.0045,
+      "prognostic_p": 0.8499168003836576,
+      "interaction_beta": 0.0152,
+      "interaction_p": 0.6670800960970653,
+      "interaction_q_fdr": 0.66708,
+      "predictive_fdr_0.05": false
+    }
+  ],
+  "elapsed_seconds": 0.37
+}
