@@ -1,0 +1,53 @@
+{
+  "n_trials_per_regime": 200,
+  "n_samples_per_window": 500,
+  "regimes": {
+    "null_no_shift": {
+      "psi_detection_rate_at_0.1": 0.01,
+      "ks_detection_rate_at_0.05": 0.075,
+      "mean_psi": 0.0397,
+      "mean_normalized_wasserstein": 0.0845,
+      "mean_energy_distance": 0.0661
+    },
+    "mean_shift_0.25sd": {
+      "psi_detection_rate_at_0.1": 0.43,
+      "ks_detection_rate_at_0.05": 0.9,
+      "mean_psi": 0.0974,
+      "mean_normalized_wasserstein": 0.2533,
+      "mean_energy_distance": 0.1945
+    },
+    "mean_shift_0.50sd": {
+      "psi_detection_rate_at_0.1": 1.0,
+      "ks_detection_rate_at_0.05": 1.0,
+      "mean_psi": 0.2775,
+      "mean_normalized_wasserstein": 0.4994,
+      "mean_energy_distance": 0.3752
+    },
+    "mean_shift_1.00sd": {
+      "psi_detection_rate_at_0.1": 1.0,
+      "ks_detection_rate_at_0.05": 1.0,
+      "mean_psi": 1.0009,
+      "mean_normalized_wasserstein": 1.007,
+      "mean_energy_distance": 0.741
+    },
+    "variance_shift_1.5x": {
+      "psi_detection_rate_at_0.1": 1.0,
+      "ks_detection_rate_at_0.05": 1.0,
+      "mean_psi": 0.2363,
+      "mean_normalized_wasserstein": 0.4097,
+      "mean_energy_distance": 0.248
+    },
+    "tail_contamination_10pct": {
+      "psi_detection_rate_at_0.1": 0.525,
+      "ks_detection_rate_at_0.05": 1.0,
+      "mean_psi": 0.1044,
+      "mean_normalized_wasserstein": 0.5176,
+      "mean_energy_distance": 0.2853
+    }
+  },
+  "multi_feature_20_null_fwer": {
+    "uncorrected_ks_0.05": 0.7,
+    "bh_fdr_0.05": 0.04
+  },
+  "elapsed_seconds": 2.85
+}

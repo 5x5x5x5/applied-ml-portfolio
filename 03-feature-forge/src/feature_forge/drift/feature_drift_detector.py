@@ -161,12 +161,21 @@ class FeatureDriftDetector:
         end_date: datetime,
         timestamp_col: str = "feature_ts",
         num_bins: int = DEFAULT_NUM_BINS,
+        bin_min: float | None = None,
+        bin_max: float | None = None,
     ) -> dict[str, Any]:
         """Compute histogram and summary statistics for a numeric feature in Snowflake.
 
-        Uses WIDTH_BUCKET to create an equi-width histogram and computes
-        mean, stddev, min, max, median, and percentiles.
+        Uses WIDTH_BUCKET to create an equi-width histogram anchored to shared
+        [bin_min, bin_max] bounds when provided (critical for valid PSI: binning
+        current data against its own min/max masks pure translation shifts).
         """
+        lower_expr = f"{float(bin_min)}" if bin_min is not None else "(SELECT col_min FROM stats)"
+        upper_expr = (
+            f"{float(bin_max) + 0.0001}"
+            if bin_max is not None
+            else "(SELECT col_max FROM stats) + 0.0001"
+        )
         sql = f"""
         WITH stats AS (
             SELECT
@@ -190,8 +199,8 @@ class FeatureDriftDetector:
             SELECT
                 WIDTH_BUCKET(
                     {column},
-                    (SELECT col_min FROM stats),
-                    (SELECT col_max FROM stats) + 0.0001,
+                    {lower_expr},
+                    {upper_expr},
                     {num_bins}
                 ) AS bin_id,
                 COUNT(*) AS bin_count
@@ -287,6 +296,80 @@ class FeatureDriftDetector:
         return float(psi)
 
     @staticmethod
+    def compute_psi_from_samples(
+        baseline_values: np.ndarray,
+        current_values: np.ndarray,
+        n_bins: int = 10,
+        epsilon: float = 1e-6,
+    ) -> float:
+        """Compute PSI from raw numeric samples using shared baseline quantile bin edges.
+
+        Anchors interior bin boundaries to baseline quantiles with open outer edges
+        (-inf, +inf) so translation shifts and out-of-range tails are captured accurately.
+        """
+        base = np.asarray(baseline_values, dtype=np.float64)
+        curr = np.asarray(current_values, dtype=np.float64)
+        base = base[np.isfinite(base)]
+        curr = curr[np.isfinite(curr)]
+        if len(base) == 0 or len(curr) == 0:
+            return 0.0
+
+        quantiles = np.linspace(0.0, 1.0, n_bins + 1)[1:-1]
+        interior_edges = np.unique(np.quantile(base, quantiles))
+        edges = np.concatenate(([-np.inf], interior_edges, [np.inf]))
+        base_counts, _ = np.histogram(base, bins=edges)
+        curr_counts, _ = np.histogram(curr, bins=edges)
+        return FeatureDriftDetector.compute_psi(
+            base_counts / max(base_counts.sum(), 1),
+            curr_counts / max(curr_counts.sum(), 1),
+            epsilon=epsilon,
+        )
+
+    @staticmethod
+    def wasserstein_drift(
+        baseline_values: np.ndarray,
+        current_values: np.ndarray,
+        normalize: bool = True,
+    ) -> float:
+        """Compute 1D Wasserstein (Earth Mover's) distance, optionally standardized by baseline SD."""
+        base = np.asarray(baseline_values, dtype=np.float64)
+        curr = np.asarray(current_values, dtype=np.float64)
+        dist = float(stats.wasserstein_distance(base, curr))
+        if normalize:
+            scale = float(np.std(base, ddof=1)) if len(base) > 1 else 1.0
+            return dist / max(scale, 1e-8)
+        return dist
+
+    @staticmethod
+    def energy_distance_drift(
+        baseline_values: np.ndarray,
+        current_values: np.ndarray,
+    ) -> float:
+        """Compute Székely-Rizzo Energy Distance between two 1D distributions."""
+        return float(
+            stats.energy_distance(
+                np.asarray(baseline_values, dtype=np.float64),
+                np.asarray(current_values, dtype=np.float64),
+            )
+        )
+
+    @staticmethod
+    def apply_benjamini_hochberg(p_values: list[float]) -> list[float]:
+        """Adjust a family of p-values for False Discovery Rate (Benjamini-Hochberg)."""
+        m = len(p_values)
+        if m == 0:
+            return []
+        arr = np.asarray(p_values, dtype=np.float64)
+        order = np.argsort(arr)
+        ranked = arr[order]
+        q = ranked * m / np.arange(1, m + 1)
+        q = np.minimum.accumulate(q[::-1])[::-1]
+        q = np.clip(q, 0.0, 1.0)
+        out = np.empty(m, dtype=np.float64)
+        out[order] = q
+        return [float(x) for x in out]
+
+    @staticmethod
     def ks_test(baseline_values: np.ndarray, current_values: np.ndarray) -> tuple[float, float]:
         """Two-sample Kolmogorov-Smirnov test.
 
@@ -362,8 +445,15 @@ class FeatureDriftDetector:
         baseline_dist = self.compute_numeric_distribution(
             table, column, baseline_start, baseline_end, timestamp_col
         )
+        # Anchor current histogram to baseline [min, max] so translation shifts are detected!
         current_dist = self.compute_numeric_distribution(
-            table, column, current_start, current_end, timestamp_col
+            table,
+            column,
+            current_start,
+            current_end,
+            timestamp_col,
+            bin_min=baseline_dist.get("min") if not baseline_dist.get("empty") else None,
+            bin_max=baseline_dist.get("max") if not baseline_dist.get("empty") else None,
         )
 
         if baseline_dist.get("empty") or current_dist.get("empty"):

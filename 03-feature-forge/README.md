@@ -126,3 +126,13 @@ This project is designed for a healthcare ML use case (e.g., hospital readmissio
 - Social determinants of health from medical records
 
 All features are designed with clinical relevance in mind and extracted using point-in-time correct joins to prevent data leakage in training datasets.
+
+## Statistical Drift Validity & Monte Carlo Benchmark
+
+- **Shared-Bin PSI Fix:** Anchors current-period `WIDTH_BUCKET` / quantile histograms to baseline bounds (`bin_min`/`bin_max`, `compute_psi_from_samples`) so pure translation shifts are no longer masked.
+- **Complementary Non-Parametric Metrics:** Adds standardized 1D Wasserstein distance (`wasserstein_drift`), Székely-Rizzo Energy Distance (`energy_distance_drift`), and Benjamini-Hochberg FDR adjustment (`apply_benjamini_hochberg`).
+- **Monte Carlo Calibration (`scripts/benchmark_drift.py`, `benchmarks/results.json`, 200 trials × 500 samples/window):**
+  - **20-Feature Null False-Alarm Rate (FWER):** Uncorrected KS (`p < 0.05`) = `70.0%` → **BH-FDR (`q < 0.05`) = `4.0%`**
+  - **Power at `+0.5σ` Mean Shift:** Shared-bin PSI = `100%` (mean `0.2775`), KS = `100%`, Normalized Wasserstein = `0.4994`
+  - **Power on 10% Tail Contamination:** KS = `100%`, Normalized Wasserstein = `0.5176` vs. PSI = `52.5%` (demonstrating why metric-aware distances complement bin-based PSI)
+
