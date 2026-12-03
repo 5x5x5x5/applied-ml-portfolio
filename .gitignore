@@ -66,4 +66,5 @@ logs/
 
 # Ralph loop
 .claude/ralph-loop.local.md
- bumnp this
+uv.lock
+

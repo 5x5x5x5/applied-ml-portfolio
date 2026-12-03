@@ -18,8 +18,12 @@ from numpy.typing import NDArray
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import classification_report, f1_score
-from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.metrics import (
+    classification_report,
+    cohen_kappa_score,
+    f1_score,
+)
+from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_val_score
 from sklearn.pipeline import Pipeline
 
 logger = logging.getLogger(__name__)
@@ -108,6 +112,75 @@ SEVERITY_KEYWORDS: dict[str, list[str]] = {
 }
 
 
+# Clinical negation cues (NegEx-inspired) and scope terminators
+NEGATION_CUES: tuple[str, ...] = (
+    "no",
+    "not",
+    "denies",
+    "denied",
+    "without",
+    "ruled out",
+    "negative for",
+    "absence of",
+    "free of",
+    "no evidence of",
+    "no sign of",
+    "no signs of",
+    "unlikely",
+    "non",
+)
+NEGATION_TERMINATORS: tuple[str, ...] = ("but", "however", "although", "except", "yet", "while")
+SEVERITY_ORDINAL: dict[str, int] = {
+    "mild": 0,
+    "moderate": 1,
+    "severe": 2,
+    "critical": 3,
+}
+
+
+def compute_multiclass_brier_and_ece(
+    y_true: list[str],
+    y_prob: NDArray[np.floating[Any]],
+    classes: list[str],
+    n_bins: int = 10,
+) -> tuple[float, float]:
+    """Compute multiclass Brier score and Expected Calibration Error (ECE).
+
+    Args:
+        y_true: Ground-truth class labels.
+        y_prob: Predicted class probability matrix of shape (n_samples, n_classes).
+        classes: Ordered class names matching columns of y_prob.
+        n_bins: Number of confidence bins for ECE.
+
+    Returns:
+        Tuple of (brier_score, ece).
+    """
+    class_to_idx = {c: i for i, c in enumerate(classes)}
+    y_idx = np.array([class_to_idx[label] for label in y_true], dtype=int)
+    n_samples = len(y_idx)
+    if n_samples == 0:
+        return 0.0, 0.0
+
+    one_hot = np.zeros_like(y_prob, dtype=np.float64)
+    one_hot[np.arange(n_samples), y_idx] = 1.0
+    brier = float(np.mean(np.sum((y_prob - one_hot) ** 2, axis=1)))
+
+    confidences = np.max(y_prob, axis=1)
+    predictions = np.argmax(y_prob, axis=1)
+    accuracies = (predictions == y_idx).astype(np.float64)
+
+    bin_edges = np.linspace(0.0, 1.0, n_bins + 1)
+    ece = 0.0
+    for i in range(n_bins):
+        lo, hi = bin_edges[i], bin_edges[i + 1]
+        mask = (confidences > lo) & (confidences <= hi) if i > 0 else (confidences >= lo) & (confidences <= hi)
+        if np.any(mask):
+            bin_acc = float(np.mean(accuracies[mask]))
+            bin_conf = float(np.mean(confidences[mask]))
+            ece += (np.sum(mask) / n_samples) * abs(bin_acc - bin_conf)
+    return brier, float(ece)
+
+
 class TextPreprocessor(BaseEstimator, TransformerMixin):
     """Custom sklearn transformer for clinical text preprocessing.
 
@@ -169,7 +242,8 @@ class TextPreprocessor(BaseEstimator, TransformerMixin):
         processed = re.sub(r"\b\d{2}/\d{2}/\d{4}\b", " PHI_DATE ", processed)
 
         if self.remove_numbers:
-            processed = re.sub(r"\b\d+\.?\d*\b", " NUM ", processed)
+            processed = re.sub(r"\d+(?:\.\d+)?", " NUM ", processed)
+            processed = re.sub(r"\s+", " ", processed)
 
         # Append severity indicator tokens based on keyword presence
         severity_tokens = self._extract_severity_tokens(processed)
@@ -179,11 +253,42 @@ class TextPreprocessor(BaseEstimator, TransformerMixin):
         return processed.strip()
 
     @staticmethod
-    def _extract_severity_tokens(text: str) -> str:
-        """Extract severity indicator tokens from text.
+    def _is_negated(text_lower: str, match_start: int) -> bool:
+        """Check whether a keyword occurrence falls within a clinical negation scope.
 
-        Scans for known clinical severity keywords and appends
-        structured indicator tokens for the classifier.
+        Inspects up to 6 words (or 45 chars) preceding the match within the same
+        clause for NegEx-style negation triggers (e.g., 'no', 'denies', 'without',
+        'ruled out', 'non-').
+        """
+        prefix = text_lower[max(0, match_start - 50) : match_start]
+        # Respect sentence/clause boundaries
+        for sep in (".", ";", "!", "?", "\n"):
+            if sep in prefix:
+                prefix = prefix.rsplit(sep, 1)[-1]
+        # Check hyphenated 'non-' prefix immediately before keyword
+        if re.search(r"\bnon[-\s]?$", prefix):
+            return True
+        words = re.findall(r"[a-z]+", prefix)
+        recent = words[-6:]
+        # If a contrast terminator appears after the negation cue, negation ended
+        recent_str = " ".join(recent)
+        for term in NEGATION_TERMINATORS:
+            if re.search(rf"\b{re.escape(term)}\b", recent_str):
+                recent_str = re.split(rf"\b{re.escape(term)}\b", recent_str)[-1]
+        for cue in NEGATION_CUES:
+            if cue == "non":
+                continue
+            if re.search(rf"\b{re.escape(cue)}\b", recent_str):
+                return True
+        return False
+
+    @staticmethod
+    def _extract_severity_tokens(text: str) -> str:
+        """Extract negation-aware severity indicator tokens from clinical text.
+
+        Uses word-boundary matching and longest-phrase-first precedence (so
+        'mild rash' does not double-trigger moderate 'rash'), plus NegEx-style
+        negation detection to emit NEG_SEV_<LEVEL> instead of false positives.
 
         Args:
             text: Preprocessed text.
@@ -194,12 +299,35 @@ class TextPreprocessor(BaseEstimator, TransformerMixin):
         tokens: list[str] = []
         text_lower = text.lower()
 
-        for severity, keywords in SEVERITY_KEYWORDS.items():
-            count = sum(1 for kw in keywords if kw in text_lower)
-            if count > 0:
-                # Add weighted tokens based on keyword match count
+        # Match longest phrases first so specific phrases ("mild rash") claim their span
+        all_keywords: list[tuple[str, str]] = [
+            (kw, sev) for sev, kws in SEVERITY_KEYWORDS.items() for kw in kws
+        ]
+        all_keywords.sort(key=lambda pair: len(pair[0]), reverse=True)
+
+        claimed_spans: list[tuple[int, int]] = []
+        pos_counts: dict[str, int] = {s: 0 for s in SEVERITY_KEYWORDS}
+        neg_counts: dict[str, int] = {s: 0 for s in SEVERITY_KEYWORDS}
+
+        for kw, severity in all_keywords:
+            pattern = re.compile(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])")
+            for m in pattern.finditer(text_lower):
+                start, end = m.span()
+                if any(not (end <= cs or start >= ce) for cs, ce in claimed_spans):
+                    continue
+                claimed_spans.append((start, end))
+                if TextPreprocessor._is_negated(text_lower, start):
+                    neg_counts[severity] += 1
+                else:
+                    pos_counts[severity] += 1
+
+        for severity in SEVERITY_KEYWORDS:
+            if pos_counts[severity] > 0:
                 indicator = f"SEV_{severity.upper()}"
-                tokens.extend([indicator] * min(count, 3))
+                tokens.extend([indicator] * min(pos_counts[severity], 3))
+            if neg_counts[severity] > 0:
+                indicator = f"NEG_SEV_{severity.upper()}"
+                tokens.extend([indicator] * min(neg_counts[severity], 2))
 
         return " ".join(tokens)
 
@@ -274,9 +402,7 @@ class AdverseEventClassifier:
                         max_iter=self.max_iter,
                         class_weight="balanced",
                         solver="lbfgs",
-                        multi_class="multinomial",
                         random_state=42,
-                        n_jobs=-1,
                     ),
                 ),
             ]
@@ -327,21 +453,42 @@ class AdverseEventClassifier:
             self._build_pipeline()
         assert self.pipeline is not None
 
-        # Cross-validation
+        # Cross-validation (out-of-fold predictions for unbiased ordinal & calibration metrics)
         metrics: dict[str, Any] = {}
-        if validate and len(texts) >= cv_folds * 2:
-            logger.info("Running %d-fold stratified cross-validation", cv_folds)
-            skf = StratifiedKFold(n_splits=cv_folds, shuffle=True, random_state=42)
+        min_class_count = min(labels.count(lbl) for lbl in set(labels))
+        effective_folds = min(cv_folds, min_class_count)
+        if validate and effective_folds >= 2 and len(texts) >= effective_folds * 2:
+            logger.info("Running %d-fold stratified cross-validation", effective_folds)
+            skf = StratifiedKFold(n_splits=effective_folds, shuffle=True, random_state=42)
             cv_scores = cross_val_score(
-                self.pipeline, texts, labels, cv=skf, scoring="f1_weighted", n_jobs=-1
+                self.pipeline, texts, labels, cv=skf, scoring="f1_weighted"
             )
             metrics["cv_f1_mean"] = float(np.mean(cv_scores))
             metrics["cv_f1_std"] = float(np.std(cv_scores))
             metrics["cv_scores"] = [float(s) for s in cv_scores]
+
+            oof_probs = cross_val_predict(
+                self.pipeline, texts, labels, cv=skf, method="predict_proba"
+            )
+            classes_sorted = sorted(set(labels))
+            oof_preds = [classes_sorted[int(i)] for i in np.argmax(oof_probs, axis=1)]
+            metrics["oof_f1_macro"] = float(f1_score(labels, oof_preds, average="macro"))
+            metrics["oof_f1_weighted"] = float(f1_score(labels, oof_preds, average="weighted"))
+            y_true_ord = [SEVERITY_ORDINAL[lbl] for lbl in labels]
+            y_pred_ord = [SEVERITY_ORDINAL[lbl] for lbl in oof_preds]
+            metrics["oof_quadratic_weighted_kappa"] = float(
+                cohen_kappa_score(y_true_ord, y_pred_ord, weights="quadratic")
+            )
+            brier, ece = compute_multiclass_brier_and_ece(labels, oof_probs, classes_sorted)
+            metrics["oof_brier_score"] = brier
+            metrics["oof_ece"] = ece
             logger.info(
-                "Cross-validation F1: %.4f (+/- %.4f)",
+                "Cross-validation F1: %.4f (+/- %.4f), QWK=%.4f, Brier=%.4f, ECE=%.4f",
                 metrics["cv_f1_mean"],
                 metrics["cv_f1_std"],
+                metrics["oof_quadratic_weighted_kappa"],
+                brier,
+                ece,
             )
 
         # Train on full dataset
