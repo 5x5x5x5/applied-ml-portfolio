@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="project.css?v=2">
   <link rel="stylesheet" href="../themes.css?v=3">
+  <link rel="stylesheet" href="../widgets.css?v=1">
   <style>:root { --accent: var(--cyan); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -38,6 +39,9 @@
         <div class="meta-cell"><div class="meta-label">Track</div><div class="meta-value">DE 1</div></div>
         <div class="meta-cell"><div class="meta-label">Source</div><div class="meta-value"><a href="https://github.com/5x5x5x5/applied-ml-portfolio/tree/main/02-cloud-genomics">View on GitHub ↗</a></div></div>
       </div>
+      <figure class="art-plate">
+        <img src="art/02-cloud-genomics.webp" alt="Editorial cyanotype scientific illustration for CloudGenomics" loading="eager" decoding="async" />
+      </figure>
     </header>
 
     <section class="brief">
@@ -47,7 +51,26 @@
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <div class="section-eyebrow"><span class="num">02</span> Interactive Playground</div>
+      <h2>Interactive ACMG Classifier</h2>
+      <div class="widget-card">
+        <div class="widget-head">
+          <span class="widget-badge">Live in Browser</span>
+          <span class="widget-hint">Adjust frequency, REVEL score & LoF evidence</span>
+        </div>
+        <div class="widget-body widget-mount" data-widget="02-cloud-genomics"></div>
+      </div>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Real Domain Artifact</div>
+      <h2>Actual output from code &amp; data</h2>
+      <figure class="artifact-frame">
+        <div class="artifact-media"><img src="artifacts/02-cloud-genomics.png" alt="Real domain output artifact for CloudGenomics" loading="lazy" /></div>
+        <figcaption class="figure-caption">Gene-grouped 5-tier confusion matrix (50 held-out genes) alongside Tavtigian Bayesian ACMG evidence weights.</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">04</span> System Schematic</div>
       <h2>Clinical variant classification & gene-safe validation</h2>
       <figure class="figure-card">
         <div class="figure-stage">
@@ -103,7 +126,7 @@
       </figure>
     </section>
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <div class="section-eyebrow"><span class="num">05</span> Key Techniques</div>
       <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Bayesian ACMG/AMP engine</strong> — implements Tavtigian (2018) posterior probability odds with Pejaver (2022) calibrated PP3/BP4 in-silico evidence thresholds (REVEL, CADD, SIFT, PolyPhen-2).</li>
@@ -114,7 +137,7 @@
     </section>
 
       <section class="brief">
-        <div class="section-eyebrow"><span class="num">04</span> Verification</div>
+        <div class="section-eyebrow"><span class="num">06</span> Verification</div>
         <h2>Empirical benchmarks</h2>
         <div class="meta-grid" style="margin-top:0.6rem">
           <div class="meta-cell"><div class="meta-label">Gene-Grouped CV (50 genes)</div><div class="meta-value">Acc 96.9% · QWK 0.992</div></div>
@@ -123,7 +146,7 @@
         </div>
       </section>
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">05</span> Stack</div>
+      <div class="section-eyebrow"><span class="num">07</span> Stack</div>
       <h2>Technologies</h2>
       <div class="tags">
         <span class="tag">Python</span>
@@ -145,5 +168,6 @@
       <div class="colophon">Applied AI/ML Portfolio · Project 02 of 21 · CloudGenomics</div>
     </footer>
   </main>
+  <script src="../widgets.js?v=1" defer></script>
 </body>
 </html>

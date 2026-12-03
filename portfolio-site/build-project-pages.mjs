@@ -8,7 +8,7 @@
  * verified empirical benchmarks) and kept in sync with each project's README
  * and benchmarks/results.json. Edit the PROJECTS array and re-run to regenerate.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { DIAGRAMS } from "./diagrams.mjs";
@@ -764,19 +764,109 @@ ${items}
       </section>`;
 }
 
-function diagramSection(p, numStr) {
-  const diag = DIAGRAMS[p.slug];
-  if (!diag) {
-    return `
+const ARTIFACT_CAPTIONS = {
+  "01-pharma-sentinel": "Live openFDA FAERS disproportionality signal readout (WHO-UMC lower credibility bound IC025 across 400 real reports).",
+  "02-cloud-genomics": "Gene-grouped 5-tier confusion matrix (50 held-out genes) alongside Tavtigian Bayesian ACMG evidence weights.",
+  "03-feature-forge": "Baseline-anchored quantile PSI overlay and 20-feature null false-alarm rate before vs. after Benjamini–Hochberg FDR.",
+  "04-drug-interaction-ml": "Real RDKit 2D molecular depictions of clinical drugs used in the symmetric DDI & Bemis–Murcko scaffold benchmark.",
+  "05-rx-predict": "Held-out probability calibration reliability curve (ECE 0.066 → 0.046) and measured sub-2 ms inference latency distribution.",
+  "06-biomarker-dash": "Simulated ICU heart-rate stream showing sensor-spike immunity (Theil–Sen vs. OLS) and CUSUM deterioration onset.",
+  "07-pharma-data-vault": "CDISC SDTM & Data Vault 2.0 defect audit across 250 injected anomalies (100% recall, 0 false positives).",
+  "08-reg-record": "Linear O(N) SHA-256 chain verification timing (2.55 ms / 5,000 entries) and 100% tamper-attack detection matrix.",
+  "09-cell-vision": "Normalized peripheral blood smear plate, trained Grad-CAM lobe focus, and Adebayo weight-randomization check (ρ = 0.175).",
+  "10-molecule-gen": "Real RDKit 2D depictions & QED drug-likeness scores of novel chemical structures from the MoleculeNet ESOL space.",
+  "11-plant-pathologist": "Leaf chlorosis/necrosis lesion segmentation mask paired with calibrated out-of-distribution rejection scores (AUROC 0.974).",
+  "12-protein-explorer": "Real UniProt globular proteins and DisProt intrinsically disordered proteins plotted against the Uversky (2000) boundary.",
+  "13-llm-pharma-assistant": "FDA drug-label retrieval evaluation comparing BM25, dense semantic search, and Hybrid Reciprocal Rank Fusion.",
+  "14-streaming-pipeline": "Real-time sliding-window WHO-UMC IC025 trajectory catching a zero-cell drug-specific safety signal at 3 cases.",
+  "15-ab-testing-platform": "Monte Carlo peeking control (naive 19.0% FPR vs. mSPRT 1.17%) and CUPED pre-period variance reduction power gain.",
+  "16-pharma-etl-informatica": "SCD Type-2 temporal integrity audit illustrating valid contiguous history vs. overlap, date-gap, and dual-current anomalies.",
+  "17-wildlife-classifier": "24-hour polar diel activity rose (crepuscular deer vs. nocturnal owl) and MobileNetV3 ONNX Runtime 4.55× CPU speedup.",
+  "18-recipe-optimizer": "Multi-objective SLSQP Pareto frontier tracing optimal nutrition-vs-taste trade-offs against dominated reformulations.",
+  "19-pharma-forecaster": "Causal pharma demand forecast with distribution-free 90% split-conformal prediction band (92.9% empirical coverage).",
+  "20-pharma-agents": "Real RDKit 2D structures highlighting official PAINS structural alerts (rhodanine, catechol, quinone) vs. clean FDA drugs.",
+  "21-clinical-trial-eda": "Phase III Kaplan–Meier progression-free survival curves (HR 0.665) and BH-FDR predictive biomarker screen from clinical_eda.",
+};
+
+const WIDGET_META = {
+  "01-pharma-sentinel": ["Interactive Negation Tester", "Edit the clinical note or click an example"],
+  "02-cloud-genomics": ["Interactive ACMG Classifier", "Adjust frequency, REVEL score & LoF evidence"],
+  "03-feature-forge": ["Interactive Drift Simulator", "Drag mean shift to test anchored PSI"],
+  "04-drug-interaction-ml": ["Interactive Drug-Pair Explorer", "Pick two drugs & swap order to verify symmetry"],
+  "05-rx-predict": ["Interactive Metabolizer Simulator", "Choose drug & star-allele phenotype"],
+  "06-biomarker-dash": ["Interactive Sensor-Spike Playground", "Toggle spike to compare OLS vs. Theil–Sen"],
+  "07-pharma-data-vault": ["Interactive DV2.0 Key & CDISC Check", "Edit NDC / NCT formatting live"],
+  "08-reg-record": ["Interactive 21 CFR Part 11 Chain", "Tamper Entry #102 to break the SHA-256 chain"],
+  "09-cell-vision": ["Interactive Temperature Calibration", "Slide T to inspect softmax confidence"],
+  "10-molecule-gen": ["Interactive Latent-Space Interpolator", "Slide between Aspirin and Ibuprofen"],
+  "11-plant-pathologist": ["Interactive OOD Gate & Pathogen Router", "Test field inputs & adjust confidence gate"],
+  "12-protein-explorer": ["Interactive Protein Sequence Analyzer", "Switch real proteins or paste any sequence"],
+  "13-llm-pharma-assistant": ["Interactive Safety Gate & RAG Router", "Click clinical, harmful, emergency & off-topic queries"],
+  "14-streaming-pipeline": ["Interactive Zero-Cell Signal Calculator", "Set comparator c = 0 to test naive vs. IC025"],
+  "15-ab-testing-platform": ["Interactive Peeking & CUPED Simulator", "Adjust peek count and pre-period correlation"],
+  "16-pharma-etl-informatica": ["Interactive SCD Type-2 Auditor", "Inject overlap, gap, or dual-current faults"],
+  "17-wildlife-classifier": ["Interactive Chao1 Richness Estimator", "Adjust observed species & rare singletons"],
+  "18-recipe-optimizer": ["Interactive Nutrition–Taste Explorer", "Slide preference & toggle vegan fallback"],
+  "19-pharma-forecaster": ["Interactive Conformal Band Explorer", "Switch target coverage (80% / 90% / 95%)"],
+  "20-pharma-agents": ["Interactive Multi-Agent Dispatcher", "Dispatch a compound across 4 specialist agents"],
+  "21-clinical-trial-eda": ["Interactive Biomarker Cutoff Explorer", "Raise inflammation cutoff to enrich benefit"],
+};
+
+function artPlateHtml(p) {
+  const webp = join(__dirname, "projects", "art", `${p.slug}.webp`);
+  if (!existsSync(webp)) return "";
+  return `
+      <figure class="art-plate">
+        <img src="art/${p.slug}.webp" alt="Editorial cyanotype scientific illustration for ${p.name}" loading="eager" decoding="async" />
+      </figure>`;
+}
+
+function widgetSection(p, numStr) {
+  const meta = WIDGET_META[p.slug];
+  if (!meta) return "";
+  return `
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">${numStr}</span> Architecture</div>
-      <h2>Data flow</h2>
-      <pre class="arch">${p.arch}</pre>
+      <div class="section-eyebrow"><span class="num">${numStr}</span> Interactive Playground</div>
+      <h2>${meta[0]}</h2>
+      <div class="widget-card">
+        <div class="widget-head">
+          <span class="widget-badge">Live in Browser</span>
+          <span class="widget-hint">${meta[1]}</span>
+        </div>
+        <div class="widget-body widget-mount" data-widget="${p.slug}"></div>
+      </div>
     </section>`;
+}
+
+function artifactSection(p, numStr) {
+  const svgPath = join(__dirname, "projects", "artifacts", `${p.slug}.svg`);
+  const pngPath = join(__dirname, "projects", "artifacts", `${p.slug}.png`);
+  const cap = ARTIFACT_CAPTIONS[p.slug] || `Real output artifact generated from ${p.name}.`;
+  let media = "";
+  if (existsSync(svgPath)) {
+    media = `<img src="artifacts/${p.slug}.svg" alt="RDKit molecular structures for ${p.name}" loading="lazy" />`;
+  } else if (existsSync(pngPath)) {
+    media = `<img src="artifacts/${p.slug}.png" alt="Real domain output artifact for ${p.name}" loading="lazy" />`;
+  } else {
+    return "";
   }
   return `
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">${numStr}</span> How It Works</div>
+      <div class="section-eyebrow"><span class="num">${numStr}</span> Real Domain Artifact</div>
+      <h2>Actual output from code &amp; data</h2>
+      <figure class="artifact-frame">
+        <div class="artifact-media">${media}</div>
+        <figcaption class="figure-caption">${cap}</figcaption>
+      </figure>
+    </section>`;
+}
+
+function diagramSection(p, numStr) {
+  const diag = DIAGRAMS[p.slug];
+  if (!diag) return "";
+  return `
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">${numStr}</span> System Schematic</div>
       <h2>${diag.heading}</h2>
       <figure class="figure-card">
         <div class="figure-stage">
@@ -788,7 +878,11 @@ ${diag.svg}
 }
 
 function page(p) {
-  let secNum = 4;
+  let secNum = 2;
+  const widgetHtml = widgetSection(p, String(secNum++).padStart(2, "0"));
+  const artifactHtml = artifactSection(p, String(secNum++).padStart(2, "0"));
+  const diagramHtml = diagramSection(p, String(secNum++).padStart(2, "0"));
+  const techNum = String(secNum++).padStart(2, "0");
   const benchHtml = p.benchmarks
     ? benchmarksSection(p, String(secNum++).padStart(2, "0"))
     : "";
@@ -810,6 +904,7 @@ function page(p) {
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="project.css?v=2">
   <link rel="stylesheet" href="../themes.css?v=3">
+  <link rel="stylesheet" href="../widgets.css?v=1">
   <style>:root { --accent: var(--${p.accent}); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -836,7 +931,7 @@ function page(p) {
         <div class="meta-cell"><div class="meta-label">Domain</div><div class="meta-value">${p.area}</div></div>
         <div class="meta-cell"><div class="meta-label">Track</div><div class="meta-value">${p.badge}</div></div>
         <div class="meta-cell"><div class="meta-label">Source</div><div class="meta-value"><a href="${REPO}/${p.slug}">View on GitHub ↗</a></div></div>
-      </div>
+      </div>${artPlateHtml(p)}
     </header>
 
     <section class="brief">
@@ -844,9 +939,9 @@ function page(p) {
       <h2>${p.subtitle}</h2>
       <p class="abstract">${p.abstract}</p>
     </section>
-${diagramSection(p, "02")}
+${widgetHtml}${artifactHtml}${diagramHtml}
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <div class="section-eyebrow"><span class="num">${techNum}</span> Key Techniques</div>
       <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
 ${p.highlights.map((h) => `        <li>${h}</li>`).join("\n")}
@@ -869,6 +964,7 @@ ${p.tags.map((t) => `        <span class="tag">${t}</span>`).join("\n")}
       <div class="colophon">Applied AI/ML Portfolio · Project ${String(p.n).padStart(2, "0")} of 21 · ${p.name}</div>
     </footer>
   </main>
+  <script src="../widgets.js?v=1" defer></script>
 </body>
 </html>
 `;

@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Sans:ital,wght@0,300;0,400;0,500;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="project.css?v=2">
   <link rel="stylesheet" href="../themes.css?v=3">
+  <link rel="stylesheet" href="../widgets.css?v=1">
   <style>:root { --accent: var(--teal); }</style>
   <script src="../theme.js?v=2"></script>
 </head>
@@ -38,6 +39,9 @@
         <div class="meta-cell"><div class="meta-label">Track</div><div class="meta-value">BIO</div></div>
         <div class="meta-cell"><div class="meta-label">Source</div><div class="meta-value"><a href="https://github.com/5x5x5x5/applied-ml-portfolio/tree/main/11-plant-pathologist">View on GitHub ↗</a></div></div>
       </div>
+      <figure class="art-plate">
+        <img src="art/11-plant-pathologist.webp" alt="Editorial cyanotype scientific illustration for PlantPathologist" loading="eager" decoding="async" />
+      </figure>
     </header>
 
     <section class="brief">
@@ -47,7 +51,26 @@
     </section>
 
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">02</span> How It Works</div>
+      <div class="section-eyebrow"><span class="num">02</span> Interactive Playground</div>
+      <h2>Interactive OOD Gate & Pathogen Router</h2>
+      <div class="widget-card">
+        <div class="widget-head">
+          <span class="widget-badge">Live in Browser</span>
+          <span class="widget-hint">Test field inputs & adjust confidence gate</span>
+        </div>
+        <div class="widget-body widget-mount" data-widget="11-plant-pathologist"></div>
+      </div>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">03</span> Real Domain Artifact</div>
+      <h2>Actual output from code &amp; data</h2>
+      <figure class="artifact-frame">
+        <div class="artifact-media"><img src="artifacts/11-plant-pathologist.png" alt="Real domain output artifact for PlantPathologist" loading="lazy" /></div>
+        <figcaption class="figure-caption">Leaf chlorosis/necrosis lesion segmentation mask paired with calibrated out-of-distribution rejection scores (AUROC 0.974).</figcaption>
+      </figure>
+    </section>
+    <section class="brief">
+      <div class="section-eyebrow"><span class="num">04</span> System Schematic</div>
       <h2>Confidence-gated diagnosis & pathogen-specific guidance</h2>
       <figure class="figure-card">
         <div class="figure-stage">
@@ -99,7 +122,7 @@
       </figure>
     </section>
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">03</span> Key Techniques</div>
+      <div class="section-eyebrow"><span class="num">05</span> Key Techniques</div>
       <h2>Methods &amp; engineering</h2>
       <ul class="highlights">
         <li><strong>Real field pathology GPU benchmark</strong> — fine-tuned ResNet-18 achieves 96.09% test accuracy (0.961 macro-F1) on Makerere field leaf photos (angular leaf spot, bean rust, healthy).</li>
@@ -110,7 +133,7 @@
     </section>
 
       <section class="brief">
-        <div class="section-eyebrow"><span class="num">04</span> Verification</div>
+        <div class="section-eyebrow"><span class="num">06</span> Verification</div>
         <h2>Empirical benchmarks</h2>
         <div class="meta-grid" style="margin-top:0.6rem">
           <div class="meta-cell"><div class="meta-label">Makerere Beans Test</div><div class="meta-value">Acc 96.09% · F1 0.961</div></div>
@@ -119,7 +142,7 @@
         </div>
       </section>
     <section class="brief">
-      <div class="section-eyebrow"><span class="num">05</span> Stack</div>
+      <div class="section-eyebrow"><span class="num">07</span> Stack</div>
       <h2>Technologies</h2>
       <div class="tags">
         <span class="tag">PyTorch</span>
@@ -139,5 +162,6 @@
       <div class="colophon">Applied AI/ML Portfolio · Project 11 of 21 · PlantPathologist</div>
     </footer>
   </main>
+  <script src="../widgets.js?v=1" defer></script>
 </body>
 </html>
