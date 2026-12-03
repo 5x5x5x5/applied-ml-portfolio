@@ -6,14 +6,21 @@
 (function () {
   "use strict";
 
+  // ─── Theme Helper ────────────────────────────────────
+  function isNoir() {
+    return (
+      document.documentElement.getAttribute("data-theme") === "noir"
+    );
+  }
+
   // ─── DNA Helix Canvas Animation ──────────────────────
   const canvas = document.getElementById("dna-canvas");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas ? canvas.getContext("2d") : null;
   let width,
     height,
     particles,
     time = 0;
-  let animFrame;
+  let animFrame = null;
 
   const DNA_CONFIG = {
     particleCount: 80,
@@ -173,7 +180,27 @@
     }
 
     time++;
-    animFrame = requestAnimationFrame(drawHelix);
+    if (isNoir()) {
+      animFrame = requestAnimationFrame(drawHelix);
+    } else {
+      animFrame = null;
+    }
+  }
+
+  function syncCanvasToTheme() {
+    if (!canvas || !ctx) return;
+    if (isNoir()) {
+      if (!animFrame) {
+        initCanvas();
+        drawHelix();
+      }
+    } else {
+      if (animFrame) {
+        cancelAnimationFrame(animFrame);
+        animFrame = null;
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
   }
 
   // ─── Navigation Scroll Effect ────────────────────────
@@ -189,6 +216,13 @@
   // ─── Counter Animation ───────────────────────────────
   function animateCounters() {
     const counters = document.querySelectorAll("[data-count]");
+    if (!isNoir()) {
+      counters.forEach((el) => {
+        const target = parseInt(el.dataset.count, 10);
+        el.textContent = target.toLocaleString();
+      });
+      return;
+    }
     counters.forEach((el) => {
       const target = parseInt(el.dataset.count, 10);
       const duration = 1500;
@@ -198,7 +232,7 @@
         const elapsed = now - start;
         const progress = Math.min(elapsed / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
-        el.textContent = Math.round(target * eased);
+        el.textContent = Math.round(target * eased).toLocaleString();
         if (progress < 1) requestAnimationFrame(tick);
       }
 
@@ -304,9 +338,10 @@
     });
   });
 
-  // ─── Card Hover Glow Follow ──────────────────────────
+  // ─── Card Hover Glow Follow (BioTech Noir only) ─────
   document.querySelectorAll(".project-card-inner").forEach((card) => {
     card.addEventListener("mousemove", (e) => {
+      if (!isNoir()) return;
       const rect = card.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
@@ -316,15 +351,21 @@
     });
 
     card.addEventListener("mouseleave", () => {
-      card.style.background = "var(--bg-card-solid)";
+      card.style.background = "";
     });
   });
 
-  // ─── Parallax Subtle on Hero ─────────────────────────
+  // ─── Parallax Subtle on Hero (BioTech Noir only) ────
   function handleParallax() {
-    const scrollY = window.scrollY;
     const heroContent = document.querySelector(".hero-content");
-    if (heroContent && scrollY < window.innerHeight) {
+    if (!heroContent) return;
+    if (!isNoir()) {
+      heroContent.style.transform = "";
+      heroContent.style.opacity = "";
+      return;
+    }
+    const scrollY = window.scrollY;
+    if (scrollY < window.innerHeight) {
       heroContent.style.transform = `translateY(${scrollY * 0.15}px)`;
       heroContent.style.opacity = 1 - scrollY / (window.innerHeight * 0.8);
     }
@@ -332,12 +373,24 @@
 
   // ─── Initialize ──────────────────────────────────────
   function init() {
-    initCanvas();
-    drawHelix();
+    syncCanvasToTheme();
     setupScrollReveal();
 
-    // Delayed counter animation
-    setTimeout(animateCounters, 1200);
+    // Animate counters only in Noir; keep crisp static numbers in calm themes
+    if (isNoir()) {
+      setTimeout(animateCounters, 1200);
+    } else {
+      animateCounters();
+    }
+
+    // Respond dynamically to theme toggle
+    window.addEventListener("portfolio:themechange", () => {
+      syncCanvasToTheme();
+      handleParallax();
+      document.querySelectorAll(".project-card-inner").forEach((card) => {
+        card.style.background = "";
+      });
+    });
 
     // Scroll handlers (throttled)
     let ticking = false;
@@ -361,9 +414,11 @@
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        cancelAnimationFrame(animFrame);
-        initCanvas();
-        drawHelix();
+        if (animFrame) {
+          cancelAnimationFrame(animFrame);
+          animFrame = null;
+        }
+        syncCanvasToTheme();
       }, 200);
     });
   }
