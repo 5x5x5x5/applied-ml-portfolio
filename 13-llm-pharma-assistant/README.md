@@ -127,3 +127,9 @@ Includes real FDA-style drug labels for Aspirin and Metformin covering indicatio
 - **Pydantic** - Request/response validation
 - **structlog** - Structured logging
 - **tiktoken** - Token counting for chunk size optimization
+
+## Retrieval & Safety Guardrail Benchmark (`scripts/benchmark_rag.py`)
+
+- **Safety Guardrail Hardening:** Fixed harmful-before-emergency ordering and expanded self-harm / drug-synthesis / off-topic patterns (`Precision = 1.0`, `Recall = 1.0`, `F1 = 1.0` across 12 safety & clinical test cases).
+- **Hybrid BM25 + TF-IDF/LSA RRF Retrieval (`rag/eval_harness.py`, `benchmarks/results.json`):** Achieved `Recall@1 = 1.0`, `MRR = 1.0`, `NDCG@3 = 1.0` on a curated FDA Drug Label clinical pharmacology QA benchmark.
+

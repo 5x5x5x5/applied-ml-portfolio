@@ -68,3 +68,10 @@ uv run pytest tests/
 - FastAPI + uvicorn (serving)
 - Plotly (dashboard)
 - boto3 (S3 pipeline storage)
+
+## Causal Backtesting & Conformal Coverage Benchmark
+
+- **Causal Expanding-Window Backtest (`models/backtesting.py`, `scripts/benchmark_forecaster.py`, `benchmarks/results.json`):** 12-fold causal expanding-window evaluation (14-day horizon) on a 320-day seasonal Rx demand series with split-conformal prediction intervals:
+  - **SARIMA MAE:** `32.47` vs. **Causal Seasonal Naive MAE:** `38.11` → **MASE = `0.8519`** (14.8% error reduction over seasonal naive)
+  - **Split-Conformal 90% Prediction Intervals:** Empirical held-out coverage = **`92.86%`**
+

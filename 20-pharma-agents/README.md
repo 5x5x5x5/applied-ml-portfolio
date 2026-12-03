@@ -67,3 +67,8 @@ uv run pytest tests/ -v
 - **Frontend**: Vanilla HTML/CSS/JS with WebSocket
 - **Data**: NumPy, Pandas, simulated pharmaceutical databases
 - **Infrastructure**: Docker, Redis, uv
+
+## Medicinal Chemistry Tooling Upgrade
+
+- **RDKit Backend + PAINS Alerts (`tools/molecule_tool.py`):** Upgraded SMILES molecular property analysis to compute exact RDKit descriptors (MW, Wildman-Crippen LogP, TPSA, HBD/HBA, QED) and screen against the official RDKit PAINS structural-alert `FilterCatalog`, with an aromatic-aware fallback when RDKit is unavailable.
+

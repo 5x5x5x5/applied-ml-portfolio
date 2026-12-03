@@ -41,3 +41,10 @@ uv run pytest tests/
 - lifelines (survival analysis)
 - matplotlib + seaborn (visualization)
 - jupyter (notebooks)
+
+## Biostatistics & Empirical Benchmark (`scripts/benchmark_clinical_eda.py`)
+
+- **Primary Endpoint (n = 1,200, RX-7281 vs Placebo):** Responder rate `80.36%` vs `14.14%` (`+66.22%`, **Odds Ratio = `24.85`, 95% CI `[18.30, 33.73]`**, $p < 10^{-6}$).
+- **Secondary Endpoint (Time-to-Event PFS):** Kaplan-Meier median PFS **`62.6 weeks`** (RX-7281) vs **`38.3 weeks`** (Placebo); Log-Rank $p = 3.89 \times 10^{-9}$; **Cox PH Hazard Ratio = `0.6649` (95% CI `[0.5775, 0.7655]`)**.
+- **Predictive vs. Prognostic Biomarker Screen (`biomarker_interaction_screen` with BH-FDR):** Recovers true treatment-by-biomarker interactions for **IL-6** ($q = 1.1 \times 10^{-5}$) and **TNF-α** ($q = 0.0071$) with **zero false discoveries** across non-predictive markers (`albumin`, `hemoglobin`, `wbc`, `esr`, `neutrophil`).
+

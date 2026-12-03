@@ -105,3 +105,9 @@ frontend/
 - **Data**: NumPy, Pandas
 - **Frontend**: Vanilla HTML/CSS/JS with Canvas API charts
 - **Testing**: pytest
+
+## Optimization & Dietary Science Polish
+
+- **Category-Fallback Dietary Substitution:** Fixed `NutritionDatabase.find_substitutes` so vegan/gluten-free filtering falls back across compatible categories (`PROTEIN_ANIMAL → PROTEIN_PLANT / LEGUME`, `pasta → gluten-free GRAIN`) when narrow sub-groups yield no compliant swaps.
+- **Multi-Objective Pareto Frontier (`compute_pareto_frontier`):** Sweeps nutrition-vs-deviation trade-off weights to expose feasible Pareto-optimal recipes alongside high-precision proportional portion scaling.
+
