@@ -153,6 +153,7 @@ class KinesisProducer:
             self._total_put += len(kinesis_records) - failed_count
 
             if failed_count == 0:
+                kinesis_records = []
                 break
 
             # Collect failed records for retry

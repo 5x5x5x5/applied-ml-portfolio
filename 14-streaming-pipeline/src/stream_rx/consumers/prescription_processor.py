@@ -230,6 +230,7 @@ class PrescriptionProcessor:
                     prescriber_npi=prescriber_npi,
                 )
                 alerts.append(alert)
+                self._alerts_buffer.append(alert)
                 self._interaction_alerts_count += 1
                 logger.warning(
                     "drug_interaction_detected",

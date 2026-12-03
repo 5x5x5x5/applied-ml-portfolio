@@ -100,6 +100,34 @@ class ContingencyCell:
         numer = n * (max(abs(self.a * self.d - self.b * self.c) - n / 2, 0)) ** 2
         return numer / denom
 
+    def prr_corrected(self, continuity: float = 0.5) -> float | None:
+        """Haldane-Anscombe continuity-corrected PRR for zero-cell drug-specific signals."""
+        if self.total == 0 or (self.a + self.b) == 0 or (self.c + self.d) == 0:
+            return None
+        adj = continuity if min(self.a, self.b, self.c, self.d) == 0 else 0.0
+        a, b, c, d = self.a + adj, self.b + adj, self.c + adj, self.d + adj
+        return (a / (a + b)) / (c / (c + d))
+
+    def ror_corrected(self, continuity: float = 0.5) -> float | None:
+        """Haldane-Anscombe continuity-corrected ROR for zero-cell drug-specific signals."""
+        if self.total == 0:
+            return None
+        adj = continuity if min(self.a, self.b, self.c, self.d) == 0 else 0.0
+        a, b, c, d = self.a + adj, self.b + adj, self.c + adj, self.d + adj
+        return (a * d) / (b * c)
+
+    def information_component(self) -> tuple[float, float] | None:
+        """WHO-UMC Norén (2013) Bayesian Information Component (IC, IC025)."""
+        if self.total == 0:
+            return None
+        from scipy import stats
+
+        expected = ((self.a + self.b) * (self.a + self.c)) / self.total
+        ic = math.log2((self.a + 0.5) / (expected + 0.5))
+        q025 = float(stats.gamma.ppf(0.025, a=self.a + 0.5, scale=1.0 / (expected + 0.5)))
+        ic025 = math.log2(max(q025, 1e-12))
+        return ic, ic025
+
     def prr_ci_lower(self, z: float = 1.96) -> float | None:
         """Lower bound of PRR 95% confidence interval."""
         prr_val = self.prr()
@@ -318,8 +346,10 @@ class SignalDetector:
                 continue
 
             cell = window.build_contingency(drug, reaction)
-            prr_val = cell.prr()
-            ror_val = cell.ror()
+            # Use raw PRR/ROR when finite, falling back to Haldane-Anscombe (+0.5)
+            # continuity correction so 100% drug-specific signals (c == 0) are never missed.
+            prr_val = cell.prr() if cell.prr() is not None else cell.prr_corrected()
+            ror_val = cell.ror() if cell.ror() is not None else cell.ror_corrected()
             chi2_val = cell.chi_square()
 
             # Check statistical significance
